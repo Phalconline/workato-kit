@@ -56,14 +56,31 @@ scripts/wk_api.py dev GET /deployments -q project_id=<dev project id>
 A difference that no deployment explains is a direct Prod edit: stop and port it to Dev first, or
 get a person's word to drop it.
 
-**What will this deployment change?** For the whole project, or only for the recipes you changed:
+**What will this deployment change?** The deployment call takes the whole project (below), so
+compare the whole project, not only the recipes you changed:
 
 ```bash
 scripts/prod_drift.py <project slug>
+```
+
+Every difference must be one this task made, or one the person already knows about. A recipe
+that someone else is still building would reach Prod unfinished: name it, say who changed it and
+when, and wait for a person's word. The versions of a recipe give the author and the time
+(observed: `docs/knowledge/workato/recipe-builder-traps.md`, "History and audit"):
+
+```bash
+scripts/wk_api.py dev GET /recipes/<dev recipe id>/versions
+```
+
+To read the differences of some recipes only:
+
+```bash
 scripts/prod_drift.py --recipe <dev recipe id> [<dev recipe id> ...]
 ```
 
-It lists differences in code, step comments, name, description and connection bindings, and the
+That narrows what you read. It does not narrow the deployment.
+
+The script lists differences in code, step comments, name, description and connection bindings, and the
 project properties that are missing, blank or different in Prod (values are never printed).
 
 | Finding | Meaning |

@@ -17,6 +17,7 @@ effort of each come from `.agents/models.json`, and a workspace can override the
 | `architect` | research, planning, problem solving, anything about architecture or design |
 | `task-worker` | a well-scoped sub-task: a doc, a script change, a ticket or a wiki page |
 | `log-analyst` | job history, failed jobs, the audit log and other log analysis |
+| `recipe-reviewer` | an independent, read-only review of a recipe or a chain built or changed in Dev, before its deployment |
 
 **No subagent writes to Workato** (rule **One writer** in `AGENTS.md`). Claude Code can run a
 subagent in the background, where a chat message relayed to it can redirect it in the middle of a

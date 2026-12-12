@@ -326,6 +326,41 @@ A stamp without a comparison makes the next reader trust a doc nobody read, whic
 no stamp. That is why only what was really compared is stamped, and why `stamp` is not among the
 commands a harness may run without asking.
 
+## Reports
+
+### Answer first.
+
+A person who asks a question waits for its answer, often while they do something else. An answer
+that sits under work nobody asked for costs them a second message, and the work may not be
+wanted at all. A check run or a fix is also an action of its own: it is offered, and the person
+decides.
+
+### Name and link.
+
+Nobody keeps the ids of a workspace in their head. A sentence such as "3001 and 3002 are
+stopped" cannot be acted on until someone looks both ids up. The id is already the address of
+the recipe, the job or the ticket, so a link costs the writer nothing and saves the reader the
+search.
+
+### Say which push.
+
+"Pushed" can mean a `git push`, a recipe saved in Dev or a deployment to Prod. The three differ
+in what they change and in who is affected: a person who reads "pushed" as a deployment believes
+that Prod has changed when it has not, or the other way round.
+
+### Verified or assumed.
+
+A report is read as fact and repeated in tickets, wiki pages and runbooks. A detail of another
+system that nobody checked (which channel a webhook posts to, what a status means there) is
+wrong often enough to matter, and once written down it is hard to find again. A marked
+assumption can be checked by the person who knows.
+
+### Whose action.
+
+An audit log names who did something, and a report that quotes it without saying so reads as if
+the agent had done it. A person who asked only for a check then believes that something was
+changed.
+
 ## Working cache
 
 ### Reserved file names.

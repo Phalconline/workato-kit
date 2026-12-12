@@ -1,6 +1,6 @@
 ---
 name: workato-job-history
-description: Read and analyze Workato job history and logs. Use when asked when a recipe last ran, who calls a recipe, why a job failed, what happened in Prod over a period, or who stopped, started or edited something. Covers the sources of job data, the caller seen in job titles, redaction of personal data and what may be quoted in docs.
+description: Read and analyze Workato job history and logs. Use when given a link to a job, when asked when a recipe last ran, who calls a recipe, why a job failed, what happened in Prod over a period, or who stopped, started or edited something, and before a job is repeated. Covers the sources of job data, reading a job from its link, how much to read, the caller seen in job titles, redaction of personal data and what may be quoted in docs.
 ---
 
 # Job history and logs
@@ -57,6 +57,42 @@ signed in to Workato. Observed: it gives the `calling_recipe_id` and `root_recip
 the `error` body of each job. It belongs to the web app, is not part of the public API and can
 change without notice. `app_url` is in the registry.
 
+## From a job link
+
+Observed: the address of a job page in the web app has the form
+`<app_url>/recipes/<recipe id>/job/<job id>`. It names the recipe and the job, not the
+environment. A recipe id listed in `workato/workspaces/<workspace>/projects/<slug>/index.json` is
+a Prod id; otherwise look for it in Dev. Then read the job with the profile of that environment:
+
+```bash
+wk -p <prod-profile> recipes jobs get <recipe id> <job id> -j
+```
+
+To see everything that happened around one event, start at the linked job and follow it both
+ways: the jobs of the recipes it called, and its caller.
+
+Who changed something in another system (an assignment, a record, a setting) is in that
+system's own log. The audit log of Workato covers Workato only. Say which log you read, and when
+you could not read one, say that instead of guessing.
+
+## How much to read
+
+- Read the newest 20 jobs of a recipe unless the person names another number, and say what you
+  left unread.
+- A recipe that runs monthly or quarterly needs a longer window instead: the same error on
+  every run of a rare schedule is a finding that one week never shows.
+- One failure and a failure that repeats are different findings. Group failed jobs by the step
+  that failed and its error before you report them.
+
+## Before you name a cause
+
+- Read the input, the output and the error of the step that failed, then the recipe JSON around
+  it.
+- A status or a field of another system means what that system says it means. Check its
+  documentation or its own log before you call the recipe wrong.
+- Say what you verified and what you conclude from it (rule **Verified or assumed** of
+  `AGENTS.md`).
+
 ## Reading a job
 
 - A job can end as `succeeded` although a step inside a Handle errors block failed and the
@@ -77,6 +113,13 @@ change without notice. `app_url` is in the registry.
 - Raw job dumps and your working notes go to `tmp/`, for example
   `tmp/analysis/<YYYY-MM-DD>-<topic>/`. Only the conclusion goes into `docs/`, redacted.
 
+## The answer
+
+Answer the question in the first line: yes or no, who, when, how often (rule **Answer first**).
+Then the evidence: each recipe by name with a link, each job as a link, the step that failed in
+plain words, the error with personal data written as `<user>`. Then what you could not see: a
+job whose data has aged out, a log you had no access to.
+
 ## Before a ticket
 
 When the workspace switched the Atlassian server on, load `triage-issue` before you propose or
@@ -88,6 +131,10 @@ that ticket instead of opening a second one.
 - Do not repeat a job (`wk recipes jobs retry`) and do not start a recipe to produce one, unless a
   person asked for that run (**No jobs on your own**). If a run would prove something, say what it
   would prove and ask.
+- When a person asks for a repeat, say what it does before you run it: it uses the latest
+  version of the recipe, so an edit or a deployment made since applies, and a repeated job of a
+  recipe function runs alone, with nothing returned to its old caller (observed:
+  `docs/knowledge/workato/recipe-builder-traps.md`, "Repeating a job").
 
 ## This workspace
 

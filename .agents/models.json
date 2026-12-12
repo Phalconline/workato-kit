@@ -8,6 +8,10 @@
       "model": null,
       "effort": "high"
     },
+    "recipe-reviewer": {
+      "model": null,
+      "effort": "high"
+    },
     "task-worker": {
       "model": "sonnet",
       "effort": "medium"
@@ -23,6 +27,10 @@
       "effort": "high"
     },
     "log-analyst": {
+      "model": null,
+      "effort": "high"
+    },
+    "recipe-reviewer": {
       "model": null,
       "effort": "high"
     },

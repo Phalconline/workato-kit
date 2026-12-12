@@ -138,6 +138,14 @@ change. The skill `workato-recipe-edit` makes that part of the procedure.
   path. A raw JSON body works as an f-string with doubled braces (`f"{{\"k\": \"{pill}\"}}"`),
   which is stored with single braces.
 
+### A code step drops data keys its schema does not list
+
+- **What happens:** a Ruby code step keeps only the keys of `code_input.data` that its
+  `extended_input_schema` lists (under `code_input`, then `data`, then `properties`). A key
+  added to `data` and to `schema` alone is dropped on save, without an error.
+- **What to do:** add the property there too, then pull the raw JSON and check that the key is
+  still there.
+
 ### Typed controls refuse formula mode
 
 - **What happens:** integer and date-time controls (for example parameters of a data table
@@ -234,6 +242,14 @@ change. The skill `workato-recipe-edit` makes that part of the procedure.
 - **What to do:** push the function first, then pull the caller again, read the call step's input
   schema, and map the new fields.
 
+### The hint of a function parameter is stored three times
+
+- **What happens:** the hint text of a parameter of a recipe function is stored in the
+  trigger's `input.parameters_schema_json` and twice in its `extended_output_schema` (as `hint`
+  and as `toggle_field.hint`). A change to one of them leaves the old text in the others.
+- **What to do:** replace all three in the raw JSON and upload it with `wk recipes update`.
+  The saved recipe then differs only in those texts.
+
 ### A mapper step needs a common data model
 
 - A Mapper step needs a common data model (`workato_schema_id`), and such a model can only be
@@ -293,10 +309,31 @@ change. The skill `workato-recipe-edit` makes that part of the procedure.
 
 ### Repeating a job
 
-- `wk recipes jobs retry <recipe-id> <job-id>` repeats jobs with the latest recipe version (read
-  in `wk recipes jobs --help`; not tried). The job page in the UI has "Repeat this job", which
-  also uses the latest version. The MCP server cannot repeat a job. A repeat gets a new job id.
+- `wk recipes jobs retry <recipe-id> <job-id>` repeats jobs with the latest recipe version
+  (`wk recipes jobs --help`). The job page in the UI has "Repeat this job", which also uses the
+  latest version. The MCP server cannot repeat a job.
+- The answer of the command names no new job. The repeat appears in the job list of the recipe
+  some seconds later, as a new job marked `is_repeat`, and the original job leaves that list.
+- An edit or a deployment made since the original job applies to the repeat.
+- A repeated job of a recipe function runs alone, with its original parameters: nothing is
+  returned to the recipe that called it the first time.
 - Repeat a job only when a person asked for it (rule **No jobs on your own**).
+
+## Webhook triggers
+
+### The address of a webhook trigger differs per environment
+
+- **What happens:** the address of a webhook trigger is the field `webhook_url` of the recipe,
+  also shown on the trigger step in the UI. One part of it belongs to the environment, so the
+  Dev copy and the Prod copy of one recipe have different addresses.
+
+  ```bash
+  scripts/wk_api.py prod GET /recipes/<prod recipe id>
+  ```
+
+- **What to do:** read the address from the Prod recipe before you hand it to a sending system,
+  and say which recipe and which environment it was read from. A sending system that was set up
+  with the Dev address keeps posting to Dev.
 
 ## Connections
 
@@ -311,6 +348,26 @@ change. The skill `workato-recipe-edit` makes that part of the procedure.
   could not be proven before anything starts.
 - **Also:** a changed credential may leave the connection's `updated_at` and the activity audit
   log untouched. An unchanged audit trail does not prove that a credential is the old one.
+
+### The API does not show which account a connection uses
+
+- **What happens:** neither the API nor `wk connections get` shows the account a connection is
+  signed in as. The Workato UI shows it in the line under the connection's name. A connection
+  that holds a token or a header shows no account anywhere.
+- **What to do:** keep a record of the account or API client behind each connection
+  (`workato-assets`, "The record of a connection"). A connection under a person's own account
+  stops working when that account is closed.
+
+### A second HTTP connection is another connector
+
+- **What happens:** a recipe with two HTTP connections binds the second one to the slot
+  `rest_secondary`, which belongs to a connector of its own, *HTTP (secondary)*. A plain HTTP
+  connection bound to that slot is accepted, and the recipe then fails its start check with
+  `account_id missing app settings`.
+- **How to notice:** only a start shows it. A recipe that was never started has not passed the
+  start check, however complete its bindings look.
+- **What to do:** do not build on that slot. Reach the second system through a recipe function
+  on its own connection.
 
 ### Salesforce: a new connection can invalidate an old one
 

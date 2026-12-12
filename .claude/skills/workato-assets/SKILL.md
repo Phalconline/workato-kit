@@ -1,6 +1,6 @@
 ---
 name: workato-assets
-description: Rules for Workato assets other than recipe logic. Use before creating, updating, disconnecting or deleting a connection, tag, data table, lookup table, blueprint or any other Workato asset, and before deleting a recipe. Covers dependency checks, shared connections, which connections a recipe may bind, tags and tables.
+description: Rules for Workato assets other than recipe logic. Use before creating, updating, disconnecting or deleting a connection, tag, data table, lookup table, blueprint or any other Workato asset, before deleting a recipe, and when asked whether a connection works or which account is behind it. Covers dependency checks, shared connections, which connections a recipe may bind, how to check a connection, the record of a connection, tags and tables.
 ---
 
 # Connections, tags, tables, deletions
@@ -65,6 +65,50 @@ working connection: a misconfigured authentication type can still report success
 credential may leave `updated_at` and the audit log untouched (observed:
 `docs/knowledge/workato/recipe-builder-traps.md`). Prove it with a real call: the next job that
 runs on its own, or a run a person asked for (rule **No jobs on your own**).
+
+**One HTTP connection per recipe.** Observed: a second HTTP connection in one recipe sits in
+the slot of another connector, *HTTP (secondary)*; a plain HTTP connection bound there is
+accepted, and the recipe then cannot start. Reach the second system through a recipe function
+on its own connection.
+
+### Check that a connection works
+
+A check reads. It never disconnects, reconnects or edits a connection.
+
+1. Read the connection: its status, and when it was last authorized.
+
+   ```bash
+   wk -p <dev-profile> connections get <connection id> -j
+   ```
+
+2. Who authorized it, and when: the audit log (`workato-job-history`). Observed: the API does
+   not show the account a connection is signed in as; the Workato UI shows it under the
+   connection's name.
+3. The proof is a step that went through the connection after that time. Find the recipes
+   bound to it (above) and read their newest jobs.
+4. No such job yet: say "authorized, not proven", name the bound recipe whose run would prove
+   it with the least effect (one that only reads), and ask before any run (rule **No jobs on
+   your own**).
+
+Put the answer in the first line: works, does not work, or not proven. Describe what a person
+did in the UI as that person's action, so that an entry of the audit log does not read as your
+change (rule **Whose action**).
+
+### The record of a connection
+
+A connection that nobody can account for breaks without warning: its key runs out, or the
+person whose account it was signed in with leaves. When a connection is created, authorized
+again or gets a new key, write down in the same task, where the workspace keeps this record
+(its notes file names the place):
+
+- the account or the API client behind it, and the rights it needs;
+- the day its key or token runs out, when it has one;
+- where the secret is kept: the name of the entry in the team's password manager, never the
+  value (rule **Secrets**).
+
+A connection is best signed in as a service account or an API client, not as a person: one
+under a person's own account stops working when that account is closed. Say so when you
+find one. For a key that runs out, propose a reminder some days before.
 
 ## Tags
 

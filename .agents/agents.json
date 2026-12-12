@@ -16,6 +16,15 @@
       ],
       "color": "green"
     },
+    "recipe-reviewer": {
+      "description": "Independent, read-only review of a recipe or a chain of recipes that was built or changed in Dev, before its deployment is asked for. Use after a new recipe, a rebuilt one or a change of logic, when recipes are to be reviewed one by one, and whenever a second read that is not anchored on the builder's own is wanted. Give it the recipe ids and what the recipe is meant to do, not your conclusion about it. It never writes to Workato. Not for design questions (use architect) and not for failed jobs (use log-analyst).",
+      "instructions_file": ".agents/roles/recipe-reviewer.md",
+      "skills": [
+        "recipe-review",
+        "workato-recipe-json"
+      ],
+      "color": "red"
+    },
     "task-worker": {
       "description": "A well-scoped sub-task with a clear definition of done. Use to delegate one bounded piece of a larger job - write or update a recipe doc, edit a script, rebuild the index, check links, compare two files, or update a ticket or a wiki page when the workspace uses Atlassian. Not for Workato writes (those are made in the main conversation) and not for open design questions (use architect).",
       "instructions_file": ".agents/roles/task-worker.md",
