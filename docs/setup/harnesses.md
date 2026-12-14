@@ -151,7 +151,7 @@ without prompts. Observed: the guard hook runs in Bypass permissions mode too.
    `/mcp` and sign in to `workato-airo-mcp-server`. If the workspace switched Atlassian on, sign
    in to `atlassian` too ([atlassian.md](atlassian.md)).
 4. Run `/hooks` and check that the Bash guard is listed.
-5. `/agents` lists the four subagents. The skills show up in the `/` menu. The three Atlassian
+5. `/agents` lists the five subagents. The skills show up in the `/` menu. The three Atlassian
    skills are there only while the workspace has the `atlassian` server switched on.
 6. Read [Approvals](#approvals) before you answer the first permission prompt.
 
@@ -181,7 +181,7 @@ Not verified: every step of this section.
 4. `.codex/hooks.json` runs the same guard, with the same limits. Codex skips a project hook
    until you have reviewed and trusted it: run `/hooks` once, and again whenever the hook line
    changes.
-5. `.codex/agents/` holds the four roles. By default they run on the session's model with the
+5. `.codex/agents/` holds the five roles. By default they run on the session's model with the
    effort that `.agents/models.json` sets ([skills.md](skills.md#subagent-roles-and-models)).
 
 ChatGPT in the browser cannot read the repository's configuration. Use the desktop app or the

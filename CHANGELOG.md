@@ -16,6 +16,45 @@ scripts/sync_harness.py
 make check
 ```
 
+## Unreleased: recipe review, replacing a recipe, git, and how to report
+
+- **A review before a deployment.** The new skill `recipe-review` is a read-only checklist
+  against the raw JSON of a recipe: does it do what was asked, does it act on the right records,
+  do failures show, is the stored form what was meant, does it follow the rules. The new
+  subagent role `recipe-reviewer` uses it; it runs on the session's model with effort `high`.
+- **Replacing an old recipe.** The new skill `recipe-replacement` covers the whole way from an
+  old recipe, or an automation in another system, to a rebuilt one: taking stock, the plan and
+  its decisions, the build in Dev, the person's own to-do list, the switch by recipe state, the
+  way back, and keeping the old side stopped.
+- **Git.** The new skill `repo-git-flow` says what "commit", "open a pull request" and "merge"
+  each cover, what goes into one commit, and how to resolve a conflict in the files that
+  several people or sessions change: the doc-sync stamps, the Prod copy, the recipe index and
+  the generated harness files.
+- **Reports.** `AGENTS.md` has five new rules under "Reports": **Answer first**, **Name and
+  link**, **Say which push**, **Verified or assumed** and **Whose action**. Their reasons are in
+  `docs/conventions/rationale.md`.
+- **A deployment is compared as a whole.** `workato-prod-deploy` said "for the whole project, or
+  only for the recipes you changed". The deployment call takes the whole project, so the skill
+  now compares the whole project and names a recipe that someone else is still building.
+- **Connections.** `workato-assets` gains "Check that a connection works", a check that only
+  reads, and "The record of a connection": the account behind it, the day its key runs out, and
+  where its secret is kept.
+- **Job history.** `workato-job-history` gains reading a job from its link, how much to read,
+  what to check before naming a cause, and the shape of the answer.
+- **Confluence.** `confluence-recipe-pages` gains "Editing a page, and drafts".
+- **New observations** in `docs/knowledge/workato/recipe-builder-traps.md`: a code step drops
+  data keys its schema does not list, the hint of a function parameter is stored three times,
+  the address of a webhook trigger differs per environment, the API does not show which account
+  a connection uses, a second HTTP connection is another connector, and what a repeated job
+  does.
+
+### What a workspace repository must do
+
+Nothing beyond the usual steps after a merge. Three notes files are new and optional:
+`notes/recipe-review.md`, `notes/recipe-replacement.md` and `notes/repo-git-flow.md`. The last
+one is the place for your branch names, who reviews, and whether `main` takes a direct push. If
+you override models in `harness.json`, the new role `recipe-reviewer` can be named there too.
+
 ## Unreleased: a skill of the workspace's own
 
 - **A skill of the workspace's own passes `make check`.** Such a skill failed two tests of

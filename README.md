@@ -29,7 +29,7 @@ permissions and a guard hook:
 | Part | What it does |
 |---|---|
 | Rules for agents | [AGENTS.md](AGENTS.md), one file every harness loads: named rules for writing to Workato, for the repository and for the docs, and a last section for the rules of your own workspace |
-| Skills | procedures an agent loads when a task matches: check which environment it acts in, edit a recipe, stop and start one, deploy a project to Prod, read and refresh recipe JSON, manage connections and other assets, read job history, review the impact of a change, build a connector, document a recipe; optional skills for Jira and Confluence |
+| Skills | procedures an agent loads when a task matches: check which environment it acts in, edit a recipe, stop and start one, deploy a project to Prod, read and refresh recipe JSON, manage connections and other assets, read job history, review the impact of a change, review a recipe before its deployment, replace an old recipe with a rebuilt one, build a connector, document a recipe, commit and merge; optional skills for Jira and Confluence |
 | A copy of Prod in git | `scripts/sync_recipes.py` copies the recipes of every project deployed to Prod as JSON, by plain reads; `scripts/prod_drift.py` compares the live Dev recipes with the live Prod recipes |
 | Docs | one doc per recipe from a template and an index of them, with a record of when each doc was last compared with Workato; setup pages, conventions and notes on how the platform behaves |
 | Tooling | twenty Python scripts on the standard library only: setup, reads from Workato, lint, generators and offline checks. None changes Workato unless its help says so |

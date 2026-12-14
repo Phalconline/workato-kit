@@ -180,6 +180,22 @@ and only the offline checks work (`docs/setup/new-workspace.md`).
   refresh them all on your own, pick the ones the change touches or ask the person. A recipe you
   pushed is compared and stamped again in the same task. Load `recipe-docs`.
 
+### Reports
+
+What you tell a person, in chat, in a ticket or in a pull request.
+
+- **Answer first.** A question ("what is left?", "does it work?") is answered in the first line.
+  It starts no fix, no check run and no build: offer those after the answer.
+- **Name and link.** Every recipe, job, connection, ticket, page and pull request carries its
+  name and a link on every mention. A bare id is not an answer.
+- **Say which push.** A git push, a recipe saved in Dev and a deployment to Prod are three
+  different things: say which one happened. Load `repo-git-flow`.
+- **Verified or assumed.** Say what you read yourself, and where. Mark the rest as an
+  assumption, and do not state a detail of another system (a channel, a setting, what a field
+  means) that nobody checked.
+- **Whose action.** Report what a person did as that person's action and what you did as yours,
+  so that a log entry is never read as your change.
+
 ## Which skill to load
 
 Skills are in `.agents/skills/<name>/SKILL.md`. Load the one that matches before you act. Each
@@ -198,6 +214,9 @@ exists, read it too. It holds what this workspace adds to the procedure.
 | Read recipe JSON, refresh the Prod copy, check for drift | `workato-recipe-json` |
 | Job history, failed jobs, logs | `workato-job-history` |
 | Write or update a recipe doc in this repo, or refresh the docs around a recipe (`doc_sync.py`) | `recipe-docs` |
+| Review a recipe built or changed in Dev before its deployment | `recipe-review` |
+| Replace an old recipe or automation with a rebuilt one, or plan the switch and the way back | `recipe-replacement` |
+| Commit, open or merge a pull request, resolve merge conflicts | `repo-git-flow` |
 
 Three more skills serve a team that uses Jira and Confluence, and apply only when the workspace
 switched the Atlassian server on in `harness.json`: `confluence-recipe-pages` (pages about
