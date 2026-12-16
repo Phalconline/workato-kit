@@ -43,6 +43,10 @@ done by a person whose Workato role allows it, never by an agent on its own.
    git commit -m "Register the project <slug>"
    ```
 
+Until step 3 is done the project is invisible to the lint, the index and the doc tooling. A run
+of `scripts/sync_recipes.py dev` over the whole environment names it, and with `--check` it
+exits 1.
+
 ## The first deployment of a project
 
 Until its first deployment a project is in Dev only: the registry has no Prod ids for it, so it
@@ -73,6 +77,10 @@ has no Prod copy and nothing to compare with Prod. The deployment itself follows
 
 From now on the project is a managed project: `scripts/sync_recipes.py prod` and
 `scripts/lint_recipes.py` cover it without a project argument.
+
+Until step 2 is done, `scripts/sync_recipes.py prod` names the Prod project each time it runs
+over the whole environment, and `scripts/sync_recipes.py prod --check` exits 1: the Prod copy
+cannot be called true while a deployed project is missing from it.
 
 ## A project renamed in Workato
 

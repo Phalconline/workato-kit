@@ -51,6 +51,18 @@ the write tools.
 - Start Claude Code at the repository root. Claude Code loads `.claude/settings.json` from the
   folder it starts in, so a session started in a subfolder has neither the guard hook nor the
   shared allow list.
+- **A session of the desktop app in a worktree reads the main checkout.** It takes the settings
+  with the guard hook, the skills, the subagents and `.mcp.json` from the main checkout (the
+  folder that holds `.git/`), not from its worktree; only `CLAUDE.md`, and `AGENTS.md` through
+  it, come from the worktree
+  ([Run parallel sessions with worktrees](https://code.claude.com/docs/en/worktrees), "What
+  worktrees share with the main checkout"). Nothing moves the main checkout after a merge, so
+  one that stays on an old commit gives every such session old skills and none of the new ones,
+  without a warning. `scripts/check_checkout.py` reports it and prints the command that updates
+  it; `scripts/doctor.py` runs it, and `repo-git-flow` runs it after every merge. When
+  `AGENTS.md` names a skill that the session does not list, read it from
+  `.agents/skills/<name>/SKILL.md` in the worktree and tell the person that the main checkout
+  is behind.
 - Personal permissions go in `.claude/settings.local.json`, which is git-ignored.
 - `.mcp.json` lists the project's MCP servers; it is generated from `.agents/mcp.json`. Each
   person approves and signs in to them once (`/mcp`). Sign in to the Workato server while the Dev

@@ -154,6 +154,14 @@ without prompts. Observed: the guard hook runs in Bypass permissions mode too.
 5. `/agents` lists the five subagents. The skills show up in the `/` menu. The three Atlassian
    skills are there only while the workspace has the `atlassian` server switched on.
 6. Read [Approvals](#approvals) before you answer the first permission prompt.
+7. **Keep the main checkout on current `main`.** A session that the desktop app runs in a
+   worktree loads the settings, the guard hook, the skills, the subagents and the MCP servers
+   from the main checkout (the folder that holds `.git/`), not from the worktree
+   ([Run parallel sessions with worktrees](https://code.claude.com/docs/en/worktrees)). After a
+   merge nothing updates that folder, so it falls behind without a sign.
+   `scripts/check_checkout.py` says when it is behind `origin/main` and prints the command that
+   updates it; `scripts/doctor.py` runs it too. Observed: a session that was already running
+   listed the new skills and subagents as soon as the main checkout was updated.
 
 A deny rule matches the text of a command, so `Bash(wk pull *)` does not catch
 `wk -p acme-dev pull` or a full path to `wk`. The guard hook catches those forms; like the deny

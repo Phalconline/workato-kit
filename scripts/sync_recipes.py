@@ -32,8 +32,14 @@ recipes. `--recipe` pulls only those recipes: the files and index entries of the
 they are, while the folders, connections and property names in index.json are refreshed. A
 difference found by --check means the copy is stale, not that Prod was edited directly.
 
-Exit status: 0 done, or with --check nothing differs; 1 with --check when the copy is stale;
-2 when Workato could not be read or a recipe id is unknown.
+A run over a whole environment (no project, no --recipe) also names each project of that
+environment that the registry does not list: nothing of it is copied, linted or indexed. One that
+`scripts/init_workspace.py` would register when run again (a new Dev project, or a Prod project
+that carries the name of a registered project without Prod ids) counts as a difference with
+--check. A project that exists only in Prod is named and not counted.
+
+Exit status: 0 done, or with --check nothing differs; 1 with --check when the copy is stale or
+a project waits to be registered; 2 when Workato could not be read or a recipe id is unknown.
 """
 
 import json
@@ -268,6 +274,31 @@ def plan(env: str, slugs: list[str], requested: set[int]) -> list[tuple[str, set
     return plans
 
 
+def unregistered(env: str) -> int:
+    """Name each project of the environment that the registry does not list.
+
+    Returns how many of them `scripts/init_workspace.py` would register when run again.
+    """
+    entries = wkrepo.registry()["projects"].values()
+    known = {entry[env]["project_id"] for entry in entries if env in entry}
+    waiting = {entry["name"] for entry in entries if env not in entry}
+    registrable = 0
+    for found in wkrepo.list_projects(wkrepo.profile(env)):
+        # Workato lists its default project with the folder id 0: it is never registered.
+        if not found["folder_id"] or found["project_id"] in known:
+            continue
+        label = f"{env}: project '{found['name']}' ({found['project_id']})"
+        if env == "dev" or found["name"] in waiting:
+            registrable += 1
+            print(
+                f"{label} is not in the registry, so nothing of it is copied, linted or "
+                "indexed: run scripts/init_workspace.py again (docs/setup/maintaining.md)"
+            )
+        else:
+            print(f"{label} exists only in {env} and is not registered: no copy of it is kept")
+    return registrable
+
+
 def main(argv: list[str] | None = None) -> int:
     """Sync the selected projects; return the exit status."""
     parser = cli.parser(__doc__)
@@ -294,10 +325,12 @@ def main(argv: list[str] | None = None) -> int:
     differences = sum(
         sync_project(args.env, slug, ids, args.check, state) for slug, ids, state in plans
     )
+    if not args.projects and not args.recipe:  # a whole environment: is the registry whole too?
+        differences += unregistered(args.env)
     if not args.check:
         return cli.EXIT_OK
     if differences:
-        print("The copy differs from Workato: refresh it and read what changed.")
+        print("The copy differs from Workato: refresh it, or the registry, and read what changed.")
         return cli.EXIT_FINDINGS
     print("The copy is up to date.")
     return cli.EXIT_OK
