@@ -16,6 +16,39 @@ scripts/sync_harness.py
 make check
 ```
 
+## Unreleased: the main checkout, and a project the registry does not list
+
+- **The main checkout is checked.** A session that the Claude desktop app runs in a worktree
+  loads the settings with the guard hook, the skills, the subagents and the MCP servers from
+  the main checkout, the folder that holds `.git/`, and nothing updates that folder after a
+  merge. One that stays on an old commit gives every such session old skills and none of the new
+  ones, without a warning. The new `scripts/check_checkout.py` says when the main checkout is
+  behind `origin/main` and prints the command that updates it. `scripts/doctor.py` runs it,
+  `repo-git-flow` runs it after every merge, and `CLAUDE.md` and `docs/setup/harnesses.md` say
+  why.
+- **A project the registry does not list is named.** A project created in Dev, or deployed for
+  the first time, is invisible to the scripts until a person runs `scripts/init_workspace.py`
+  again, and nothing said so. A run of `scripts/sync_recipes.py` over a whole environment now
+  names each project that the registry does not list. One that `init_workspace.py` would
+  register counts as a difference with `--check`; a project that exists only in Prod is named
+  and not counted.
+- **A failed fetch.** `repo-git-flow` says what a failed fetch means: `origin/main` is as old as
+  the last fetch that worked, and the person is told at once.
+
+### What a workspace repository must do
+
+After the usual steps, run the new check once, from any checkout:
+
+```bash
+scripts/check_checkout.py
+```
+
+If it says that the main checkout is behind, update it with the command it prints.
+
+`scripts/sync_recipes.py prod --check` can now exit 1 where it exited 0: when a project was
+deployed and `scripts/init_workspace.py` was not run again. Run it again
+(`docs/setup/maintaining.md`, "The first deployment of a project").
+
 ## Unreleased: recipe review, replacing a recipe, git, and how to report
 
 - **A review before a deployment.** The new skill `recipe-review` is a read-only checklist

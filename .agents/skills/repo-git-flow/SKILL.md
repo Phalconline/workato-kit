@@ -40,6 +40,9 @@ Dev", "deployed to Prod". When a request says only "push" and more than one coul
 
 - The files of one task go together: the docs, the doc-sync stamps and, after anything changed
   in Prod, the refreshed Prod copy (rule **Keep the Prod copy true** of `AGENTS.md`).
+- A project that the task created in Dev, or deployed for the first time, is in the registry: a
+  person ran `scripts/init_workspace.py` again (`docs/setup/maintaining.md`). A run of
+  `scripts/sync_recipes.py` over a whole environment names a project the registry does not list.
 - Run what matches the files you changed (`AGENTS.md`, "Before you finish"). A fresh clone or
   worktree has no `.venv/`: run `make dev` once, or say that only CI ran Ruff and mypy.
 - Read the change first:
@@ -71,6 +74,10 @@ conflict. Fetch, then merge `origin/main` into the branch. Rebase only when a pe
 it: a rebased branch that was already pushed needs `git push --force-with-lease`
 (`git push --help`).
 
+If the fetch fails, `origin/main` is as old as the last fetch that worked, and so is everything
+compared with it or cut from it. Say so at once, with the one step the person has to take (a key
+that is not loaded, a sign-in that ran out), and do not go on as if `origin/main` were current.
+
 | File | How to resolve |
 |---|---|
 | `workato/workspaces/<workspace>/inventory/doc-sync.json` | one line per asset: keep the side with the later stamp; write no new stamp for something you did not compare |
@@ -98,6 +105,19 @@ gh pr merge <number> --squash --delete-branch
 
 Then fetch, and say which commit `main` is on now. When a check still runs or a review is open,
 say so and ask; do not force the merge and do not wait in silence.
+
+Then bring the main checkout to that commit. The main checkout is the folder that holds `.git/`;
+a session in a worktree works somewhere else. A person reads the files there, and the Claude
+desktop app loads the skills, the subagents, the settings with the guard hook and the MCP
+servers from it for every session it runs in a worktree (`CLAUDE.md`). Nothing else moves it:
+
+```bash
+scripts/check_checkout.py
+```
+
+It says whether the main checkout is behind `origin/main` and prints the command that updates
+it. Run that command when the main checkout is a clean checkout of `main`; otherwise say what
+state it is in and leave it.
 
 ## This workspace
 

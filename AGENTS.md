@@ -260,7 +260,12 @@ holds. For the same reason a full copy of the repository goes outside this tree.
   `scripts/sync_recipes.py dev`).
 - After the first deployment of a project: the registry has no Prod ids for it yet, so its Prod
   recipes are not copied. A person runs `scripts/init_workspace.py` again with the same
-  arguments (it adds the Prod ids), then `scripts/sync_recipes.py prod`.
+  arguments (it adds the Prod ids), then `scripts/sync_recipes.py prod`. The same holds for a
+  project created in Dev. A run of `scripts/sync_recipes.py` over a whole environment names a
+  project that still waits for it, and with `--check` that is a difference.
+- After a merge into `main`: `scripts/check_checkout.py`. The main checkout (the folder that
+  holds `.git/`) follows `main`: a person reads the files there, and a harness that runs
+  sessions in worktrees can load its skills from it (`CLAUDE.md`).
 - After editing Markdown: `scripts/check_links.py`. After editing a recipe doc also
   `scripts/check_step_numbers.py`.
 - After editing a skill, a role, a model choice, `harness.json` or a source in `.agents/`:

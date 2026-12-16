@@ -7,7 +7,7 @@ import json
 import shutil
 import unittest
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 import sync_recipes as sync
 from lib import cli, wkrepo
@@ -179,11 +179,70 @@ class CommandLineTests(unittest.TestCase):
     def setUp(self):
         self.folders = [{"id": 1, "name": "(project root)", "path": "."}]
         entry = {"name": "Example", "prod": {"project_id": 1, "folder_id": 1}}
+        self.registry = {
+            "projects": {
+                "example": {"name": "Example", "dev": {"project_id": 11}, "prod": entry["prod"]},
+                "sandbox": {"name": "Sandbox", "dev": {"project_id": 12}},
+            }
+        }
+        self.live = [{"name": "Example", "project_id": 1, "folder_id": 1}]
+        self.listed_projects = Mock(side_effect=lambda _profile: self.live)
         support.start(
             self,
             patch.object(wkrepo, "project", return_value=entry),
             patch.object(wkrepo, "profile", return_value="test"),
+            patch.object(wkrepo, "registry", side_effect=lambda: self.registry),
+            patch.object(wkrepo, "list_projects", self.listed_projects),
         )
+
+    def run_whole_environment(self, env, *argv):
+        """Run over every managed project of an environment; each project is in sync."""
+        with (
+            patch.object(wkrepo, "snapshot_projects", return_value=["example"]),
+            patch.object(sync, "remote_state", return_value=(self.folders, [listed(1, "one")])),
+            patch.object(sync, "sync_project", return_value=0),
+        ):
+            return support.run_main(sync.main, env, *argv)
+
+    def test_a_registry_that_lists_every_project_adds_no_line_and_no_difference(self):
+        self.live.append({"name": "Home", "project_id": 9, "folder_id": 0})  # the default project
+        result = self.run_whole_environment("prod", "--check")
+        self.assertEqual(result.code, 0, result.out)
+        self.assertNotIn("registry", result.out)
+        self.assertNotIn("Home", result.out)
+
+    def test_a_project_deployed_since_the_last_registration_is_named_and_fails_the_check(self):
+        self.live.append({"name": "Sandbox", "project_id": 2, "folder_id": 20})
+        plain = self.run_whole_environment("prod")
+        self.assertEqual(plain.code, 0)
+        self.assertIn("prod: project 'Sandbox' (2) is not in the registry", plain.out)
+        self.assertIn("run scripts/init_workspace.py again", plain.out)
+        self.assertEqual(self.run_whole_environment("prod", "--check").code, 1)
+
+    def test_a_project_that_exists_only_in_prod_is_named_and_not_a_difference(self):
+        self.live.append({"name": "Finance", "project_id": 3, "folder_id": 30})
+        result = self.run_whole_environment("prod", "--check")
+        self.assertEqual(result.code, 0, result.out)
+        self.assertIn("prod: project 'Finance' (3) exists only in prod", result.out)
+
+    def test_a_new_dev_project_is_named_and_fails_the_check(self):
+        self.live = [
+            {"name": "Example", "project_id": 11, "folder_id": 1},
+            {"name": "Sandbox", "project_id": 12, "folder_id": 2},
+            {"name": "Returns", "project_id": 13, "folder_id": 3},
+        ]
+        result = self.run_whole_environment("dev", "--check")
+        self.assertEqual(result.code, 1)
+        self.assertIn("dev: project 'Returns' (13) is not in the registry", result.out)
+        self.assertNotIn("'Sandbox'", result.out)
+
+    def test_a_run_over_named_projects_or_recipes_does_not_read_the_project_list(self):
+        self.live.append({"name": "Sandbox", "project_id": 2, "folder_id": 20})
+        for argv in (("example",), ("--recipe", "1")):
+            with self.subTest(argv=argv):
+                result = self.run_whole_environment("prod", *argv, "--check")
+                self.assertEqual(result.code, 0, result.out + result.err)
+        self.listed_projects.assert_not_called()
 
     def test_missing_ids_are_rejected_before_the_first_project_write(self):
         state = (self.folders, [listed(1, "one"), listed(2, "two")])

@@ -3,7 +3,9 @@
 
     scripts/doctor.py
 
-First the offline checks (`scripts/check.py`, the same as `make check`). Then, with `wk`: is it
+First the offline checks (`scripts/check.py`, the same as `make check`). Then the main checkout:
+is the folder that a Claude desktop session loads its skills from on current `main`
+(`scripts/check_checkout.py`). Then, with `wk`: is it
 installed, is the lint plugin registered, and for the Dev and the Prod profile of the registry:
 does the profile exist, does it reach the workspace the registry names, and may its API client
 read what the scripts read (recipes, folders, connections, project properties). It starts no
@@ -36,6 +38,14 @@ def offline_checks() -> bool:
     """Run scripts/check.py with this interpreter; True when every check passed."""
     command = [sys.executable, "-I", "-B", str(ROOT / "scripts" / "check.py")]
     return subprocess.run(command, cwd=ROOT, check=False).returncode == 0
+
+
+def checkout_check() -> Check:
+    """Run scripts/check_checkout.py; FAIL when the main checkout is behind `origin/main`."""
+    command = [sys.executable, "-I", "-B", str(ROOT / "scripts" / "check_checkout.py")]
+    done = subprocess.run(command, cwd=ROOT, capture_output=True, text=True, check=False)
+    said = (done.stdout.strip() or done.stderr.strip()).replace("\n", "\n        ")
+    return (OK if done.returncode == 0 else FAIL), said
 
 
 def plugin_check() -> Check:
@@ -149,6 +159,10 @@ def main(argv: list[str] | None = None) -> int:
     cli.parser(__doc__).parse_args(argv)
     offline = offline_checks()
 
+    print("\nMain checkout (what a Claude desktop session loads its skills from)")
+    checkout = checkout_check()
+    print(f"  {checkout[0]}  {checkout[1]}")
+
     print("\nWorkato CLI access (read-only)")
     if shutil.which("wk") is None:
         checks = [(FAIL, "wk is not installed; see docs/setup/workato.md")]
@@ -161,7 +175,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"  {status}  {text}")
     if not offline:
         print("\nThe offline checks failed: see their output above.")
-    failed = not offline or any(status == FAIL for status, _ in checks)
+    failed = not offline or any(status == FAIL for status, _ in [checkout, *checks])
     return cli.EXIT_FINDINGS if failed else cli.EXIT_OK
 
 

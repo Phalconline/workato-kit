@@ -1,6 +1,6 @@
 # scripts/
 
-The tooling of the repository: twenty commands in Python 3.14 that use the standard library
+The tooling of the repository: twenty-one commands in Python 3.14 that use the standard library
 only, and their shared code in `lib/`. Run them from the repository root. The ones that read
 Workato also need `wk` and the two profiles of the workspace ([setup](../docs/setup/workato.md)).
 How a script is written and tested is in
@@ -29,6 +29,7 @@ reference; this page is the overview.
 | `check_links.py` | no | | nothing |
 | `check_step_numbers.py` | no | | nothing |
 | `check_secrets.py` | no | | nothing |
+| `check_checkout.py` | no | | nothing |
 | `sync_harness.py` | no | | the generated harness files, `.agents/generated-files.json` among them |
 | `guard_wk.py` | no | | nothing |
 | `init_workspace.py` | reads | the two given with `--dev-profile`, `--prod-profile` | `workato/workspaces/<workspace>/`, then what `sync_harness.py` writes |
@@ -118,6 +119,11 @@ keeps its letters in the file name, in any alphabet; a name without a letter or 
 - A named project without ids in that environment is skipped with `<env> <slug>: the registry
   has no <env> ids for this project, skipped (after its first deployment run
   scripts/init_workspace.py again)`.
+- A run over a whole environment (no project, no `--recipe`) also names each project of that
+  environment that the registry does not list: `<env>: project '<name>' (<id>) is not in the
+  registry, ...: run scripts/init_workspace.py again`. With `--check` such a project is a
+  difference. A project that exists only in Prod is named and not counted, and Workato's default
+  project is never named.
 - Each project is fetched and checked before its first file is written. A failed pull leaves that
   project and the ones after it unchanged; projects synced earlier in the run stay refreshed.
 - `--recipe` pulls only those recipes; the folders, connections and property names in

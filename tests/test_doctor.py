@@ -1,6 +1,7 @@
 """scripts/doctor.py: every read of the Workato CLI is reported, with the fix when it fails."""
 
 import shutil
+import subprocess
 import unittest
 from typing import Any
 from unittest.mock import patch
@@ -19,6 +20,8 @@ PROFILES: list[dict[str, Any]] = [
     {"name": "acme-prod", "base_url": "https://www.workato.com", "store_type": "keychain"},
 ]
 WORKSPACES = {"acme-dev": "Acme (Dev)", "acme-prod": "Acme"}
+CURRENT = ("ok  ", "The main checkout is up to date with origin/main.")
+BEHIND = ("FAIL", "The main checkout /repo is on main at abc1234, 3 commit(s) behind origin/main.")
 
 
 class DoctorTests(unittest.TestCase):
@@ -30,6 +33,7 @@ class DoctorTests(unittest.TestCase):
         self.workspaces = dict(WORKSPACES)
         self.denied: set[str] = set()
         self.calls: list[tuple[str, ...]] = []
+        self.checkout = CURRENT
         wkrepo.profiles.cache_clear()
         self.addCleanup(wkrepo.profiles.cache_clear)
         support.start(
@@ -39,6 +43,7 @@ class DoctorTests(unittest.TestCase):
             patch.object(wkrepo, "run_wk", side_effect=self.run_wk),
             patch.object(wkrepo, "wk_json", side_effect=self.wk_json),
             patch.object(wkrepo, "property_names", side_effect=self.property_names),
+            patch.object(doctor, "checkout_check", side_effect=lambda: self.checkout),
         )
 
     def run_wk(self, *args):
@@ -82,6 +87,13 @@ class DoctorTests(unittest.TestCase):
         ):
             self.assertIn(line, result.out)
         self.assertNotIn("FAIL", result.out)
+
+    def test_a_main_checkout_behind_main_fails_the_run_and_the_reads_are_still_shown(self):
+        self.checkout = BEHIND
+        result = self.run_doctor()
+        self.assertEqual(result.code, 1)
+        self.assertIn("FAIL  The main checkout /repo is on main", result.out)
+        self.assertIn("ok    recipe-lint plugin", result.out)
 
     def test_only_reads_are_run(self):
         self.run_doctor()
@@ -173,6 +185,19 @@ class NoWorkspaceTests(unittest.TestCase):
         self.assertEqual(result.code, 0, result.out)
         self.assertIn("ok    recipe-lint plugin", result.out)
         self.assertIn("note  no workspace yet: run scripts/init_workspace.py", result.out)
+
+
+class CheckoutCheckTests(unittest.TestCase):
+    def test_it_runs_the_script_and_reports_what_it_said(self):
+        done = subprocess.CompletedProcess([], 1, stdout="behind\nupdate it\n", stderr="")
+        with patch.object(subprocess, "run", return_value=done) as run:
+            self.assertEqual(doctor.checkout_check(), ("FAIL", "behind\n        update it"))
+        self.assertTrue(run.call_args.args[0][-1].endswith("scripts/check_checkout.py"))
+
+    def test_a_current_main_checkout_passes(self):
+        done = subprocess.CompletedProcess([], 0, stdout="up to date\n", stderr="")
+        with patch.object(subprocess, "run", return_value=done):
+            self.assertEqual(doctor.checkout_check(), ("ok  ", "up to date"))
 
 
 if __name__ == "__main__":
