@@ -6,10 +6,14 @@ TESTS ?= test_*.py
 .PHONY: dev check lint format typecheck test sync-harness
 
 # Install the pinned development tools (Ruff, mypy) from pyproject.toml into .venv. The scripts
-# themselves need the standard library only.
+# themselves need the standard library only. Then switch on the git hooks of .githooks/: they
+# read every commit and push for leaks (scripts/check_leaks.py). The setting is the clone's own.
+# A hooks folder that is already set is left as it is: scripts/doctor.py says whether its hooks
+# run the check.
 dev:
 	"$(PYTHON)" -m venv $(VENV)
 	$(VENV)/bin/python -m pip install --quiet --disable-pip-version-check --group dev
+	-git config --get core.hooksPath >/dev/null || git config core.hooksPath .githooks
 
 # Everything below is offline: no Workato CLI, no credentials, no network. CI runs `make dev check`.
 check:

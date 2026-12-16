@@ -19,6 +19,10 @@
     "workato-operator": {
       "model": "sonnet",
       "effort": "medium"
+    },
+    "leak-reviewer": {
+      "model": null,
+      "effort": "high"
     }
   },
   "codex": {
@@ -41,6 +45,10 @@
     "workato-operator": {
       "model": null,
       "effort": "medium"
+    },
+    "leak-reviewer": {
+      "model": null,
+      "effort": "high"
     }
   }
 }

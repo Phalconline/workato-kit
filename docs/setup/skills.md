@@ -29,6 +29,7 @@ and the three Atlassian skills say themselves that they apply only with the serv
 | `recipe-review` | reviewing a recipe built or changed in Dev, before its deployment |
 | `recipe-replacement` | replacing an old recipe or automation with a rebuilt one: plan, build, switch, way back |
 | `repo-git-flow` | commit, pull request, merge, and conflicts in the files several people change |
+| `leak-review` | reading a change for secrets, personal data and workspace data before it leaves the machine |
 | `confluence-recipe-pages` | Confluence pages about recipes; only with the Atlassian integration |
 | `search-company-knowledge`, `triage-issue` | vendor skills for Jira and Confluence; only with the Atlassian integration |
 
@@ -127,6 +128,7 @@ A subagent role is described once: its metadata in `.agents/agents.json`, its pr
 | `task-worker` | one bounded sub-task: a doc, a script change, a ticket |
 | `log-analyst` | job history and log analysis |
 | `recipe-reviewer` | an independent review of a recipe built or changed in Dev, before its deployment |
+| `leak-reviewer` | an independent read of a change for leaks before it leaves the machine |
 
 No role writes to Workato: writes are made in the main conversation, one recipe at a time (rule
 **One writer** in [AGENTS.md](../../AGENTS.md)). A subagent still has the write tools; the rule
@@ -151,9 +153,9 @@ touching the kit's file:
 ```
 
 The kit's defaults give the two roles that follow a written procedure (`workato-operator`,
-`task-worker`) a smaller model in Claude Code (`sonnet`, effort `medium`), and the three roles
-that reason (`architect`, `log-analyst`, `recipe-reviewer`) the session's model with effort
-`high`. For Codex every role
+`task-worker`) a smaller model in Claude Code (`sonnet`, effort `medium`), and the four roles
+that reason (`architect`, `log-analyst`, `recipe-reviewer`, `leak-reviewer`) the session's model
+with effort `high`. For Codex every role
 runs on the session's model, with the same efforts.
 
 The workspace's values win, key by key; a role or a provider it does not name keeps the

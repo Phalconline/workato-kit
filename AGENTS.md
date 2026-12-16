@@ -158,6 +158,13 @@ and only the offline checks work (`docs/setup/new-workspace.md`).
   `make check`, catches ids, addresses, hosts, bracket codes, ticket keys, dates and the names
   the registry holds. It cannot know every name, a recipe's or a connection's for example: read
   a change to a kit file before it leaves this repository.
+- **The leak check stays on.** The git hooks in `.githooks/` read every commit and every push
+  before it leaves this machine, for secrets and for workspace data in a kit file
+  (`scripts/check_leaks.py`): the lines a change adds, the commit message, the author line, the
+  name of the branch. Never skip one with `--no-verify` and never turn the hooks off. A finding
+  stops the commit or the push: fix the text, or tell the person. The text of a pull request is
+  no part of a commit: check it with `scripts/check_leaks.py --text <file>` before you post it.
+  What no pattern can see is read by a second reader. Load `leak-review`.
 
 ### Documentation
 
@@ -217,6 +224,7 @@ exists, read it too. It holds what this workspace adds to the procedure.
 | Review a recipe built or changed in Dev before its deployment | `recipe-review` |
 | Replace an old recipe or automation with a rebuilt one, or plan the switch and the way back | `recipe-replacement` |
 | Commit, open or merge a pull request, resolve merge conflicts | `repo-git-flow` |
+| Read a change for secrets, personal data or workspace data before it leaves this machine | `leak-review` |
 
 Three more skills serve a team that uses Jira and Confluence, and apply only when the workspace
 switched the Atlassian server on in `harness.json`: `confluence-recipe-pages` (pages about
@@ -263,6 +271,8 @@ holds. For the same reason a full copy of the repository goes outside this tree.
   arguments (it adds the Prod ids), then `scripts/sync_recipes.py prod`. The same holds for a
   project created in Dev. A run of `scripts/sync_recipes.py` over a whole environment names a
   project that still waits for it, and with `--check` that is a difference.
+- Before a pull request is opened: `scripts/check_leaks.py --text <file>` on its title and
+  body. The git hooks have read the commits; nothing has read that text.
 - After a merge into `main`: `scripts/check_checkout.py`. The main checkout (the folder that
   holds `.git/`) follows `main`: a person reads the files there, and a harness that runs
   sessions in worktrees can load its skills from it (`CLAUDE.md`).

@@ -16,6 +16,45 @@ scripts/sync_harness.py
 make check
 ```
 
+## Unreleased: a leak check before every commit and every push
+
+- **Git hooks read what leaves.** `make check` and CI read the files as they are, and CI reads a
+  commit after it was pushed. The new `scripts/check_leaks.py` reads what is about to leave and
+  what no file holds: the lines a change adds, the commit message, who the commit names as its
+  author, the name of the branch, each commit of a push on its own, and any text it is given.
+  Three git hooks in `.githooks/` run it: `pre-commit`, `commit-msg` and `pre-push`. `make dev`
+  switches them on, and `scripts/doctor.py` fails while they are off.
+- **One set of rules.** The shapes of a secret moved to `scripts/lib/tokens.py` and the rules for
+  kit-owned files to `scripts/lib/kitrules.py`. `check_secrets.py`, `check_kit_files.py` and
+  `check_leaks.py` read the same lists, so the hooks and `make check` agree on what a finding is.
+- **A second engine and a check of your own.** `gitleaks` is used when it is installed and left
+  out in silence when it is not. `git config leakcheck.private "<command>"` names a check of your
+  own that gets everything that leaves and can stop a commit or a push.
+- **A reader for what no pattern sees.** The new skill `leak-review` says when a change needs a
+  second reader, how to read as an outsider, and what a finding looks like. The new subagent
+  role `leak-reviewer` does that read; it only reads, on the session's model with effort `high`.
+- **A new rule.** `AGENTS.md` has **The leak check stays on**: never skip a hook with
+  `--no-verify`, and check the text of a pull request before it is posted. Its reason is in
+  `docs/conventions/rationale.md`.
+
+### What a workspace repository must do
+
+After the usual steps, switch the hooks on once per clone, and tell everyone who has a clone:
+
+```bash
+git config core.hooksPath .githooks
+```
+
+`make dev` does the same when no hooks folder is set. `scripts/doctor.py` fails until git runs
+the check. If you already use `core.hooksPath` for hooks of your own, keep yours and call the
+three hooks of `.githooks/` from them: `make dev` leaves your setting alone, and
+`scripts/doctor.py` accepts hooks that call ours.
+
+In a workspace repository the check looks for secrets everywhere, and for workspace data only
+in the lines a change adds to a kit-owned file; your messages, branch names and project docs
+may name your workspace as before. The notes file `notes/leak-review.md` is new and optional.
+If you override models in `harness.json`, the new role `leak-reviewer` can be named there too.
+
 ## Unreleased: the main checkout, and a project the registry does not list
 
 - **The main checkout is checked.** A session that the Claude desktop app runs in a worktree

@@ -40,6 +40,14 @@
         "workato-recipe-json"
       ],
       "color": "orange"
+    },
+    "leak-reviewer": {
+      "description": "Independent, read-only read of a change for leaks before it leaves this machine: a secret, personal data or workspace data that a script cannot see. Use before a push or a pull request to a public repository, and when a change carries text taken from jobs, error texts, tickets or chats. Give it the files that hold what leaves, not your opinion of them. It never commits, pushes or edits. Not for the logic of a recipe (use recipe-reviewer).",
+      "instructions_file": ".agents/roles/leak-reviewer.md",
+      "skills": [
+        "leak-review"
+      ],
+      "color": "yellow"
     }
   }
 }

@@ -272,6 +272,29 @@ project names of two or more words). A one-word name, a recipe's name or a conne
 no such shape and is not in the registry, so the check cannot know it. That is why a person reads
 a change to a kit file before it leaves the repository.
 
+### The leak check stays on.
+
+`make check` and CI read the files as they are. For a public repository that is too late and too
+little. Too late: CI reads a commit after the push, when it is public already, and a secret that
+left the machine is compromised whether or not the commit is removed afterwards. Too little: a
+commit message, its author line, the name of a branch and the text of a pull request are in no
+file, and a line that one commit adds and the next removes is in no file either, yet all of
+them are published.
+
+`scripts/check_leaks.py` reads exactly those: what a change adds, each commit of a push on its
+own, the message, the branch name, and any text it is given. It uses the same rules as
+`scripts/check_secrets.py` and `scripts/check_kit_files.py`, so the hooks and `make check`
+agree on what a finding is.
+
+The hooks are git's own, so they run for a person and for every agent alike, in any harness and
+in none. A local hook can be skipped with one flag, and that is why this is a rule: an agent
+that meets a finding fixes the text or asks, and does not reach for the flag. `scripts/doctor.py`
+fails when the hooks are off, because a fresh clone has them off until `make dev` has run.
+
+A pattern knows shapes and the names the registry holds. It cannot know a one-word name or a
+sentence that tells what happened somewhere. That part needs a reader who did not write the
+change: the `leak-review` skill and the `leak-reviewer` role.
+
 ## Documentation
 
 ### Never invent recipe behavior.

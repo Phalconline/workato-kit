@@ -58,6 +58,9 @@ Dev", "deployed to Prod". When a request says only "push" and more than one coul
   Nothing from `tmp/`, no secret, no table data, no personal data (rules **No secrets and no
   table data in the repository** and **Real people stay out**), and nothing of the workspace in
   a file the kit owns (rule **Kit files hold no workspace data**).
+- The git hooks read the commit, its message and the push for leaks (rule **The leak check
+  stays on**). A hook that refuses is not skipped with `--no-verify`: fix the text or tell the
+  person. Before a push to a public repository, load `leak-review`.
 
 ## Commit and pull request text
 
@@ -65,6 +68,8 @@ Dev", "deployed to Prod". When a request says only "push" and more than one coul
   created before the notice is posted".
 - The body of the pull request: what changed in Workato (Dev or Prod, each deployment), what
   changed in the repository, and what is still open.
+- No hook reads the title and the body of a pull request. Write them to a file under `tmp/`,
+  run `scripts/check_leaks.py --text <file>`, and open the pull request from that file.
 - Give the person the link to the pull request.
 
 ## Bringing `main` in

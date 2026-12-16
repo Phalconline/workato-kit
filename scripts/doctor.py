@@ -5,7 +5,8 @@
 
 First the offline checks (`scripts/check.py`, the same as `make check`). Then the main checkout:
 is the folder that a Claude desktop session loads its skills from on current `main`
-(`scripts/check_checkout.py`). Then, with `wk`: is it
+(`scripts/check_checkout.py`), and are the git hooks on that read every commit and push for
+leaks (`scripts/check_leaks.py`). Then, with `wk`: is it
 installed, is the lint plugin registered, and for the Dev and the Prod profile of the registry:
 does the profile exist, does it reach the workspace the registry names, and may its API client
 read what the scripts read (recipes, folders, connections, project properties). It starts no
@@ -18,6 +19,7 @@ Not covered: the MCP sign-ins and the guard hook of your harness (docs/setup/REA
 Exit status: 0 everything works; 1 a check failed or something is missing.
 """
 
+import os
 import re
 import shutil
 import subprocess
@@ -31,6 +33,9 @@ from lib import cli, wkrepo
 ROOT = wkrepo.ROOT
 PLUGIN = re.compile(r"^recipe-lint\b", re.MULTILINE)
 OK, FAIL, NOTE = "ok  ", "FAIL", "note"
+HOOKS = ".githooks"
+HOOK_NAMES = ("pre-commit", "commit-msg", "pre-push")
+LEAK_CHECK = "scripts/check_leaks.py"
 type Check = tuple[str, str]  # OK, FAIL or NOTE, and what was checked or how to fix it
 
 
@@ -46,6 +51,32 @@ def checkout_check() -> Check:
     done = subprocess.run(command, cwd=ROOT, capture_output=True, text=True, check=False)
     said = (done.stdout.strip() or done.stderr.strip()).replace("\n", "\n        ")
     return (OK if done.returncode == 0 else FAIL), said
+
+
+def runs_leak_check(hook: Path) -> bool:
+    """Tell whether git can run a hook and the hook hands over to the leak check."""
+    try:
+        text = hook.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return False
+    return os.access(hook, os.X_OK) and (LEAK_CHECK in text or f"{HOOKS}/{hook.name}" in text)
+
+
+def hooks_check() -> Check:
+    """Check that git runs the leak check before a commit, on its message and before a push.
+
+    The folder is the one git uses: .githooks/ after `make dev`, or a folder of the person's own
+    whose three hooks run the script or call the hook of the same name in .githooks/.
+    """
+    command = [wkrepo.executable("git"), "-C", str(ROOT), "rev-parse", "--git-path", "hooks"]
+    folder = subprocess.run(command, capture_output=True, text=True, check=False).stdout.strip()
+    off = [name for name in HOOK_NAMES if not folder or not runs_leak_check(ROOT / folder / name)]
+    if not off:
+        return OK, f"git hooks are on ({folder}): every commit and push is read for leaks"
+    return FAIL, (
+        f"the git hooks are off: {', '.join(off)} in {folder or 'no hooks folder'} do not run "
+        f"the leak check; run: git config core.hooksPath {HOOKS} (or `make dev`)"
+    )
 
 
 def plugin_check() -> Check:
@@ -163,6 +194,10 @@ def main(argv: list[str] | None = None) -> int:
     checkout = checkout_check()
     print(f"  {checkout[0]}  {checkout[1]}")
 
+    print("\nGit hooks (the leak check before a commit and a push)")
+    hooks = hooks_check()
+    print(f"  {hooks[0]}  {hooks[1]}")
+
     print("\nWorkato CLI access (read-only)")
     if shutil.which("wk") is None:
         checks = [(FAIL, "wk is not installed; see docs/setup/workato.md")]
@@ -175,7 +210,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"  {status}  {text}")
     if not offline:
         print("\nThe offline checks failed: see their output above.")
-    failed = not offline or any(status == FAIL for status, _ in [checkout, *checks])
+    failed = not offline or any(status == FAIL for status, _ in [checkout, hooks, *checks])
     return cli.EXIT_FINDINGS if failed else cli.EXIT_OK
 
 

@@ -74,6 +74,13 @@ This is done once per clone and installs nothing outside the repository:
 make dev
 ```
 
+It also switches on the git hooks of `.githooks/` for this clone
+(`git config core.hooksPath .githooks`); a hooks folder that is already set is left alone, and
+`scripts/doctor.py` says whether its hooks run the check. From then on git reads every commit
+and every push for leaks before it leaves the machine: `scripts/check_leaks.py`, rule **The
+leak check stays on** of `AGENTS.md`. `gitleaks`, if you have it, is used as a second engine;
+nothing is installed for it.
+
 Run the offline checks. They need no Workato account and no network:
 
 ```bash

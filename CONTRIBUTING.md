@@ -12,6 +12,16 @@ mypy, pinned in `pyproject.toml`, into `.venv/`):
 make dev
 ```
 
+`make dev` also switches on the git hooks of `.githooks/`. They read every commit, its message
+and every push for secrets and for workspace data before it leaves your machine
+(`scripts/check_leaks.py`). The kit is public: a commit message, a branch name and the text of
+a pull request are held to the same rule as a file, and so is the author line of a commit.
+Commit under the address that GitHub gives your account
+(`<number>+<handle>@users.noreply.github.com`): a hook refuses an address at a host that
+`scripts/lib/kitrules.py` does not list as public, as it would in a file. Never skip a hook with
+`--no-verify`; check the text of your pull request with `scripts/check_leaks.py --text <file>`
+before you post it.
+
 Before every commit, format and run the offline checks. CI runs the same checks.
 
 ```bash
