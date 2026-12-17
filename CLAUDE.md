@@ -18,6 +18,7 @@ effort of each come from `.agents/models.json`, and a workspace can override the
 | `task-worker` | a well-scoped sub-task: a doc, a script change, a ticket or a wiki page |
 | `log-analyst` | job history, failed jobs, the audit log and other log analysis |
 | `recipe-reviewer` | an independent, read-only review of a recipe or a chain built or changed in Dev, before its deployment |
+| `leak-reviewer` | an independent, read-only read of a change for leaks before it leaves this machine: what a script cannot see |
 
 **No subagent writes to Workato** (rule **One writer** in `AGENTS.md`). Claude Code can run a
 subagent in the background, where a chat message relayed to it can redirect it in the middle of a
@@ -63,6 +64,11 @@ the write tools.
   `AGENTS.md` names a skill that the session does not list, read it from
   `.agents/skills/<name>/SKILL.md` in the worktree and tell the person that the main checkout
   is behind.
+- The git hooks in `.githooks/` are not hooks of Claude Code: git runs them for every commit and
+  every push, whoever makes it, and they read what leaves for leaks
+  (`scripts/check_leaks.py`, rule **The leak check stays on** in `AGENTS.md`). `make dev`
+  switches them on, and `scripts/doctor.py` fails while they are off. A commit that a hook
+  refuses is not retried with `--no-verify`.
 - Personal permissions go in `.claude/settings.local.json`, which is git-ignored.
 - `.mcp.json` lists the project's MCP servers; it is generated from `.agents/mcp.json`. Each
   person approves and signs in to them once (`/mcp`). Sign in to the Workato server while the Dev

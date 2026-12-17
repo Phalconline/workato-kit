@@ -34,6 +34,7 @@ class DoctorTests(unittest.TestCase):
         self.denied: set[str] = set()
         self.calls: list[tuple[str, ...]] = []
         self.checkout = CURRENT
+        self.hooks = ("ok  ", "git hooks are on (.githooks)")
         wkrepo.profiles.cache_clear()
         self.addCleanup(wkrepo.profiles.cache_clear)
         support.start(
@@ -44,6 +45,7 @@ class DoctorTests(unittest.TestCase):
             patch.object(wkrepo, "wk_json", side_effect=self.wk_json),
             patch.object(wkrepo, "property_names", side_effect=self.property_names),
             patch.object(doctor, "checkout_check", side_effect=lambda: self.checkout),
+            patch.object(doctor, "hooks_check", side_effect=lambda: self.hooks),
         )
 
     def run_wk(self, *args):
@@ -94,6 +96,12 @@ class DoctorTests(unittest.TestCase):
         self.assertEqual(result.code, 1)
         self.assertIn("FAIL  The main checkout /repo is on main", result.out)
         self.assertIn("ok    recipe-lint plugin", result.out)
+
+    def test_git_hooks_that_are_off_fail_the_run_with_the_command_that_turns_them_on(self):
+        self.hooks = doctor.FAIL, "the git hooks are off; run: git config core.hooksPath .githooks"
+        result = self.run_doctor()
+        self.assertEqual(result.code, 1)
+        self.assertIn("FAIL  the git hooks are off", result.out)
 
     def test_only_reads_are_run(self):
         self.run_doctor()
@@ -178,6 +186,8 @@ class NoWorkspaceTests(unittest.TestCase):
         support.fake_repository(self)
         with (
             patch.object(doctor, "offline_checks", return_value=True),
+            patch.object(doctor, "checkout_check", return_value=CURRENT),
+            patch.object(doctor, "hooks_check", return_value=(doctor.OK, "git hooks are on")),
             patch.object(shutil, "which", return_value="/usr/bin/wk"),
             patch.object(wkrepo, "run_wk", return_value="recipe-lint 1.2.0\n"),
         ):
@@ -185,6 +195,43 @@ class NoWorkspaceTests(unittest.TestCase):
         self.assertEqual(result.code, 0, result.out)
         self.assertIn("ok    recipe-lint plugin", result.out)
         self.assertIn("note  no workspace yet: run scripts/init_workspace.py", result.out)
+
+
+class HooksCheckTests(unittest.TestCase):
+    def answer(self, path):
+        done = subprocess.CompletedProcess([], 0 if path else 1, stdout=f"{path}\n", stderr="")
+        with (
+            patch.object(wkrepo, "executable", return_value="/usr/bin/git"),
+            patch.object(subprocess, "run", return_value=done),
+        ):
+            return doctor.hooks_check()
+
+    def own_hooks(self, text):
+        folder = support.temp_dir(self)
+        for name in doctor.HOOK_NAMES:
+            hook = folder / name
+            hook.write_text(text.format(name=name), encoding="utf-8")
+            hook.chmod(0o755)
+        return folder
+
+    def test_the_hooks_folder_of_the_repository_is_on(self):
+        self.assertEqual(self.answer(".githooks")[0], doctor.OK)
+
+    def test_no_hooks_folder_or_one_without_the_check_is_a_failure_with_the_fix(self):
+        for path in ("", ".husky", str(self.own_hooks("#!/bin/sh\nexit 0\n"))):
+            with self.subTest(path=path):
+                status, text = self.answer(path)
+                self.assertEqual(status, doctor.FAIL)
+                self.assertIn("pre-commit, commit-msg, pre-push", text)
+                self.assertIn("git config core.hooksPath .githooks", text)
+
+    def test_hooks_of_your_own_that_call_ours_are_on(self):
+        folder = self.own_hooks('#!/bin/sh\nexec .githooks/{name} "$@"\n')
+        self.assertEqual(self.answer(str(folder))[0], doctor.OK)
+        (folder / "pre-push").chmod(0o644)
+        status, text = self.answer(str(folder))
+        self.assertEqual(status, doctor.FAIL)
+        self.assertIn("off: pre-push in", text)
 
 
 class CheckoutCheckTests(unittest.TestCase):

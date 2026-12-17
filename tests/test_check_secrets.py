@@ -59,7 +59,8 @@ class FindingsTests(unittest.TestCase):
                 self.assertEqual(len(self.scan("notes.md", line + "\n")), 1)
 
     def test_a_literal_secret_in_recipe_json_is_reported_by_its_path(self):
-        recipe = {"code": {"input": {"api_key": "A1b2C3d4E5f6G7h8", "password": "#{_dp('x')}"}}}
+        literal = "A1b2" + "C3d4E5f6G7h8"  # put together here, like the samples above
+        recipe = {"code": {"input": {"api_key": literal, "password": "#{_dp('x')}"}}}
         found = self.scan("1-example.recipe.json", json.dumps(recipe))
         self.assertEqual(found, ["1-example.recipe.json: literal value under /code/input/api_key"])
 

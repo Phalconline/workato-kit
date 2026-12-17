@@ -36,6 +36,8 @@ check.
 | `scripts/ws_<name>.py`, `scripts/lib/ws_<name>.py` | a command of the workspace and its shared code, not the kit's. The same rules apply |
 | `scripts/lib/cli.py` | exit codes, `Error`, the argument parser, `run` and `invoke` |
 | `scripts/lib/wkrepo.py` | the workspace folder, the registry, `wk` calls and API reads |
+| `scripts/lib/tokens.py` | the shapes of a secret, for `check_secrets.py` and `check_leaks.py` |
+| `scripts/lib/kitrules.py` | who owns a file and what a kit file must not hold, for `check_kit_files.py` and `check_leaks.py` |
 | `scripts/wklintrc.json` | the kit's configuration of `wk lint` |
 | `tests/test_<script>.py` | the tests of one script or one library module (`test_cli.py`, `test_wkrepo.py`) |
 | `tests/support.py` | helpers the test modules share, and the invented workspace the tests use |

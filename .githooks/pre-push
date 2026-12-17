@@ -1,0 +1,10 @@
+#!/bin/sh
+# Before a push: every commit that leaves, its message and the branch name are read.
+# scripts/check_leaks.py --help says what is read. `make dev` switches these hooks on
+# (git config core.hooksPath .githooks). Never skip one with --no-verify.
+root=$(git rev-parse --show-toplevel) || exit 1
+if ! command -v python3.14 >/dev/null 2>&1; then
+    echo "leak check: python3.14 is not on PATH, so nothing leaves (docs/setup/README.md)" >&2
+    exit 1
+fi
+exec python3.14 -I -B "$root/scripts/check_leaks.py" --pre-push "$1"

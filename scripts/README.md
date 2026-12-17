@@ -1,6 +1,6 @@
 # scripts/
 
-The tooling of the repository: twenty-one commands in Python 3.14 that use the standard library
+The tooling of the repository: twenty-two commands in Python 3.14 that use the standard library
 only, and their shared code in `lib/`. Run them from the repository root. The ones that read
 Workato also need `wk` and the two profiles of the workspace ([setup](../docs/setup/workato.md)).
 How a script is written and tested is in
@@ -30,6 +30,7 @@ reference; this page is the overview.
 | `check_step_numbers.py` | no | | nothing |
 | `check_secrets.py` | no | | nothing |
 | `check_checkout.py` | no | | nothing |
+| `check_leaks.py` | no | | nothing |
 | `sync_harness.py` | no | | the generated harness files, `.agents/generated-files.json` among them |
 | `guard_wk.py` | no | | nothing |
 | `init_workspace.py` | reads | the two given with `--dev-profile`, `--prod-profile` | `workato/workspaces/<workspace>/`, then what `sync_harness.py` writes |
@@ -391,6 +392,41 @@ The two vendor skills are checked by their publisher.
 
 Exit: `0` nothing found; `1` at least one finding.
 
+### `check_leaks.py {--staged | --message FILE | --pre-push REMOTE | --range A..B | --text FILE ...}`
+
+Reads what is about to leave the machine, which `make check` never sees: the lines a change
+adds, the commit message, who the commit names as its author and its committer, the name of the
+branch, and any text it is given, such as the body of a pull request. The three git hooks in
+`.githooks/` run it (`pre-commit`, `commit-msg`, `pre-push`); `make dev` switches them on and
+`doctor.py` fails while they are off.
+
+- `SECRET`: a token-shaped string, anywhere. The text of a secret is never printed.
+- The kinds of `check_kit_files.py` (`NUMBER`, `ADDRESS`, `HOST`, `CODE`, `TICKET`, `DATE`,
+  `NAME`, `SCRIPT`, `PATH`): workspace data in a line added to a kit-owned file. In a repository
+  without a workspace folder, the kit itself, the message, the author and the committer, the
+  branch name and a text are read the same way, because everything there is public. So an
+  author or a committer with an address at a host that `lib/kitrules.py` does not list as
+  public is a finding there; the address that GitHub gives an account
+  (`<number>+<handle>@users.noreply.github.com`) passes.
+- `FILE`: a file under `tmp/`, or one that holds credentials.
+- `GITLEAKS`: what gitleaks finds, when it is installed. It is a second engine with many more
+  formats; without it the check runs on the shapes of this repository alone.
+- `PRIVATE`: a check of your own said no. `git config leakcheck.private "<command>"` names a
+  command that gets a folder with the file `leaving.txt`, everything that leaves, as its last
+  argument. A workspace can keep there the names that no shape gives away.
+
+Each commit of a push is read on its own: what one commit adds and the next removes is still
+in the history that is pushed. Of a merge commit the lines are read that the merge itself adds.
+A patch is asked for in one fixed shape, so the git settings of a person (`diff.noprefix`,
+`diff.mnemonicPrefix`, a diff program of their own) hide nothing. What an agent of Anthropic
+puts at the end of a line by itself is no finding: the address in the trailer of a commit
+message, and the page in the closing line of the text of a pull request. The rest of such a
+line is read like any other.
+
+Not read: the content of a file that git treats as binary, the name and the message of a tag,
+the time and the time zone of a commit, and a commit that the hosting service writes itself
+when a pull request is merged there (the `leak-review` skill says what to set for that).
+
 ### `check_links.py [file ...]`
 
 Every relative Markdown link must point to an existing file, and none may point into `tmp/`
@@ -567,6 +603,8 @@ Exit: `0` everything works; `1` a check failed or something is missing.
 |---|---|
 | `lib/cli.py` | what every script shares on the command line: the exit codes, `--help` from the docstring, one-line errors |
 | `lib/wkrepo.py` | the repository's view of Workato: the workspace folder, the registry, profiles, paths, `wk` calls and API GETs |
+| `lib/tokens.py` | the shapes of a secret; `check_secrets.py` and `check_leaks.py` read them |
+| `lib/kitrules.py` | who owns a file, and the shapes and names a kit file must not hold; `check_kit_files.py` and `check_leaks.py` read them |
 
 ## A script of your workspace
 
