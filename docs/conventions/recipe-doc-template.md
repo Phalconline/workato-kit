@@ -44,7 +44,8 @@ What it changes in which system, and what it returns to a caller.
 ## Configuration
 Connections, project properties, lookup tables and data tables it reads, the columns of its
 Jobs tab (job-view.md), and its masked steps, or why a step with personal data stays readable
-(data-masking.md).
+(data-masking.md). For a table the recipe decides by: what an empty one does. For a code step that
+another recipe has too: the name of that recipe (javascript.md).
 
 ## Known limitations
 What it does not handle, and how that shows.

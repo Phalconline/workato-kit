@@ -93,6 +93,28 @@ updates `name` in the registry and keeps the slug:
 
 Commit the registry. The slug, the folders named by it and every link stay as they are.
 
+## A connection or a folder renamed in Workato
+
+Both are found by name when a project is deployed, so a rename in one environment only shows at
+the next deployment, not before (observed):
+
+- **A connection.** Rename it in Dev and in Prod, with no deployment in between. After a rename in
+  Prod only, the next deployment creates an empty connection with the Dev name and binds the
+  recipes to it.
+- **A folder with recipes.** The next deployment creates a new Prod folder with a new copy of
+  every recipe in it, and the old copies stay and keep running. Settle beforehand which copies are
+  stopped and removed (`workato-prod-deploy`, "What a deployment does not do").
+
+After the rename refresh both copies, and correct the name in the recipe docs that state it:
+
+```bash
+scripts/sync_recipes.py prod
+```
+
+```bash
+scripts/sync_recipes.py dev
+```
+
 ## Renaming a slug
 
 The slug names the registry entry and three folders, so a new slug is a change by hand. A slug is

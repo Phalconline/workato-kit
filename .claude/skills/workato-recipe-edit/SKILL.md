@@ -1,6 +1,6 @@
 ---
 name: workato-recipe-edit
-description: Change a Workato recipe in Dev safely. Use before building, editing or pushing any recipe through the Workato MCP recipe builder or the wk CLI. Covers the project check, the pull-compare-push-verify procedure, comments and descriptions, connections, the job report, data masking, lint, and what to record afterwards.
+description: Change a Workato recipe in Dev safely. Use before building, editing or pushing any recipe through the Workato MCP recipe builder or the wk CLI, and before writing or changing the code of a JavaScript step. Covers the project check, the pull-compare-push-verify procedure, comments and descriptions, code steps, connections, the job report, data masking, lint, and what to record afterwards.
 ---
 
 # Change a recipe in Dev
@@ -70,6 +70,12 @@ wk -p <dev-profile> recipes update <id> <file>
   runbook or a backlog, not in the recipe. Neither a description nor a comment compares the
   recipe with an older version or with a system it replaced. Before you upload recipe JSON you
   generated, read every `comment` field and the comment lines of every code step for that.
+- **A JavaScript step** follows `docs/conventions/javascript.md` (rule **A code step can be
+  read**). Read it before you write or change one. In short: `exports.main` reads like a summary
+  and helpers with names stand below it, numbers and patterns are named constants, a list of more
+  than about 20 entries goes to a data table, every `return` gives the fields the output schema
+  lists. Test the code with Node.js from a file below `tmp/` before the push, and run a rewrite
+  against the old code over the same inputs. Keep the output names of a step that is in use.
 - **The job report.** A recipe you create gets its job report (the columns of its Jobs tab) in
   the same push as its steps. After an edit, review the columns against the changed recipe and
   fix them in the same task: a step that was removed or renamed, a new key input, a new outcome

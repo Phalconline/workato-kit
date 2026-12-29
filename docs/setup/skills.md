@@ -19,9 +19,9 @@ and the three Atlassian skills say themselves that they apply only with the serv
 | `environment-preflight` | which environment the `wk` profile and the MCP server really act in |
 | `change-impact-review` | what a change, a deployment or a decommission touches |
 | `connector-development` | building and testing a custom connector |
-| `workato-recipe-edit` | changing a recipe in Dev: pull, compare, push, verify, lint |
+| `workato-recipe-edit` | changing a recipe in Dev: pull, compare, push, verify, lint; writing the code of a JavaScript step |
 | `workato-start-stop` | stopping and starting a recipe, and what a stop does to callers |
-| `workato-assets` | connections, tags, data tables, deleting anything |
+| `workato-assets` | connections, tags, data tables and the import of their rows, project descriptions, deleting anything |
 | `workato-prod-deploy` | deploying a project from Dev to Prod |
 | `workato-recipe-json` | reading recipe JSON, refreshing the Prod copy, checking for drift |
 | `workato-job-history` | job history, failed jobs, the audit log |

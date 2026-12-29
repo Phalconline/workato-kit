@@ -17,7 +17,7 @@ A fact read in `wk ... --help` names that command instead.
 | [workato/platform-notes-error-handling.md](workato/platform-notes-error-handling.md) | the error monitor block: control flow, retries, cost, job status |
 | [workato/platform-notes-queueing.md](workato/platform-notes-queueing.md) | concurrency, long actions, data tables, lookup tables, Event Streams, schedules |
 | [workato/platform-notes-tags.md](workato/platform-notes-tags.md) | tags: limits, scope, deployment, permissions and how to read and write them |
-| [workato/recipe-builder-traps.md](workato/recipe-builder-traps.md) | traps of the recipe builder, `wk` and the API that the documentation does not mention |
+| [workato/recipe-builder-traps.md](workato/recipe-builder-traps.md) | traps of the recipe builder, `wk` and the API that the documentation does not mention: recipe JSON, variables, formulas, code steps, data tables, test cases, connections, the audit log |
 
 The rules that follow from these notes are in [AGENTS.md](../../AGENTS.md) and in the skills.
 This folder holds the background that explains them.

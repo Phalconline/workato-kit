@@ -52,6 +52,28 @@ Everything else stays readable unless the workspace decides otherwise: job histo
 failed job is debugged with. A workspace that masks more, or that names data it keeps readable on
 purpose, writes that into the last section of `AGENTS.md`, "Rules of this workspace".
 
+## A project property that holds a secret
+
+A credential of another system belongs in a connection. Workato no longer recommends a property
+for a secret and names a secrets manager instead (documented:
+<https://docs.workato.com/en/recipes/recipe-security.html>). Where a recipe has to put the value
+into a text itself and the workspace has no secrets manager, a project property holds it, and the
+**name** of that property contains `secret`, `password` or `key`: `payment_api_token_secret`, not
+`payment_api_token`.
+
+- Observed: the project properties page in Workato shows only the last characters of the value
+  of a property that is named so. The documentation does not describe this; a thread of the
+  Workato community names the three words. After a person has entered the value, look at that page.
+- Not verified: whether the API or job history hides the value too. `scripts/wk_api.py` prints it
+  (`GET /properties`), so never read such a property to look at it (rule **Secrets**).
+- The name replaces no mask: every step that reads the property is masked.
+- Rule of the kit: an agent creates the property without a value, and a person enters it. Renaming
+  one breaks the datapills that read it (observed:
+  [recipe-builder-traps.md](../knowledge/workato/recipe-builder-traps.md), "Renaming a project
+  property breaks its datapills silently").
+- A setting about a credential, such as the days until it runs out, is not a secret and needs no
+  such word.
+
 ## When it is done
 
 - **A new recipe** gets its masks in the same push as its steps.

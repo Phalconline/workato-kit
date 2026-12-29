@@ -110,6 +110,12 @@ and only the offline checks work (`docs/setup/new-workspace.md`).
   notes, no release to-dos and no run-state notes such as "Not run yet". Neither a description
   nor a step comment, a comment inside a code step included, compares the recipe with an older
   version or with a system it replaced: that history belongs in the repository docs.
+- **A code step can be read.** Code is the last choice, after a formula, an IF step, a data table
+  search and a connector. A JavaScript step follows `docs/conventions/javascript.md`:
+  `exports.main` reads like a summary and helpers with names stand below it, numbers and patterns
+  are named constants, a long list lives in a data table, and every `return` gives the fields the
+  output schema lists. Run the code with Node.js on your machine before the push. An older step
+  is brought to this style when its code changes next, or when a person asks for it.
 - **A recipe has a Jobs view.** A new recipe gets a job report (the custom columns of its Jobs
   tab) in the same push as its steps: what the job is about and how it ended, chosen for that
   recipe alone. After every edit, review the columns against the changed recipe and fix them in

@@ -175,6 +175,26 @@ inside a code step included. The comparison is history: it belongs in the reposi
 `lint_prose_patterns` in the registry lets `scripts/lint_recipes.py` find the words a workspace
 does not want in that text (`PROSE_PATTERN`).
 
+### A code step can be read.
+
+A formula, a filter or a connector step shows in the job what went in and what came out, and
+the builder explains its fields. A code step shows its input, its output and a block of text
+between them, in a field of the recipe editor, usually to someone who did not write it and who is
+there because a job failed. If the first thing in that field is a list of a thousand entries, or a
+chain of conditions on one-letter names, the step is a closed box, and the next change to it is a
+guess.
+
+The rules of [javascript.md](javascript.md) follow from that situation: the summary comes first,
+because it is what most readers need; a list moves to a data table, because it changes more often
+than the logic and hides it; every `return` gives the same fields, because Workato shows a field
+the schema does not list to nobody and a later step reads a missing one as blank. The code runs
+on your machine first, because in Workato only a job runs it, and a job needs a person's word
+(**No jobs on your own**).
+
+Working steps are not rewritten for style alone: a rewrite can change what the step does. It
+happens together with a change of the code, or on request, and then the old and the new code are
+run over the same inputs.
+
 ### A recipe has a Jobs view.
 
 Without custom columns every row of a recipe's Jobs tab looks the same, so finding the job of one

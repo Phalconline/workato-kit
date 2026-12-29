@@ -107,7 +107,9 @@ Deployments), the deployment follows that flow; its API endpoints are a private 
 **Are the changed recipes verified and linted?** That is part of `workato-recipe-edit`.
 
 **Order.** Deploy the project marked `shared_connections` in the registry before a project that
-uses its connections. Any further order the workspace needs is in its notes file (below).
+uses its connections. A data table that a recipe decides by goes to Prod with its rows before
+that recipe (see "What does not travel"). Any further order the workspace needs is in its notes
+file (below).
 
 **Privileges.** The deployment and the deployments list are calls of the Dev environment's API:
 they run with the Dev profile. Workato lets only someone with access to the project and the
@@ -157,7 +159,16 @@ Say in the same message what was deployed and what it does in Prod:
   explicit step, after naming what depends on it (`workato-assets`, **Nothing destructive in
   silence**).
 - **It does not move.** A recipe moved to another folder in Dev arrives as a second copy in Prod.
-  Stop and remove the old Prod copy explicitly, or two recipes act on the same events.
+  Stop and remove the old Prod copy explicitly, or two recipes act on the same events. Observed:
+  a renamed Dev folder counts as a move too. The deployment creates a new Prod folder with a new
+  copy of every recipe in it. `scripts/prod_drift.py` shows both cases beforehand, as `MISSING`
+  Dev recipes next to `PROD_ONLY` Prod recipes of the same names.
+- **It does not follow a rename made in Prod only.** Observed: a connection that was renamed in
+  Prod is not found by its Dev name. The deployment creates an empty one, binds the recipes to it
+  and stops those that ran (`docs/knowledge/workato/recipe-builder-traps.md`, "A connection
+  renamed in Prod breaks the next deployment"). `scripts/prod_drift.py` does not report the
+  different name, so compare the names yourself before a deployment:
+  `wk -p <dev-profile> connections list -j` and the same with `<prod-profile>`.
 
 Source: <https://docs.workato.com/features/environments/deployment.html>
 
@@ -168,6 +179,15 @@ Source: <https://docs.workato.com/features/environments/deployment.html>
   different in Prod. Create or fill each one when the request covers it (not verified: `POST
   /properties` through `scripts/wk_api.py prod ... --write`). A person enters a secret. If the Prod API client is read-only, a person sets the value in
   the Workato UI.
+- **The rows of a data table.** Observed: a table that is new to Prod arrives empty, and a later
+  deployment leaves the rows of the Prod table alone. Observed: in the UI (Deploy, Customize) the
+  box "Include data" next to a table takes its rows along. Documented: at most 10 thousand rows can
+  be deployed (`docs/knowledge/workato/platform-notes-queueing.md`), and the deployment call has no
+  option for rows. Not verified: what that box does to rows that are already in Prod, so do not
+  tick it for a table that has rows there. For a recipe that decides by the table, an empty one is
+  a wrong answer without an error. Either a person deploys the table alone with its rows first, or
+  the rows are imported into the Prod table when the request covers that write (`workato-assets`).
+  Compare the number of rows in both environments, then deploy the recipe.
 - **A draft of a custom connector.** Not verified: a connector arrives as its latest released
   version.
 - **Connection credentials.** Not verified: a connection new to Prod arrives without them; a

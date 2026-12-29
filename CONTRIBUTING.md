@@ -108,7 +108,8 @@ Every example uses this invented set and nothing else:
 | recipes | `[SO] REC \| New order` (Dev `3001`, Prod `4001`), `[SO] LF \| Create invoice` (Dev `3002`, Prod `4002`) |
 | data table | `Open orders` (`5001`) |
 | connections | `[CM] Slack` (`6001`), `[SO] ERP` (`6002`) |
-| project properties | `orders_channel`, `protected_accounts` |
+| project properties | `orders_channel`, `protected_accounts`; `payment_api_token_secret` for one that holds a secret |
+| voucher codes, account ids | `SPRING10`, `WELCOME5`; `A-17`, `A-42` |
 | ticket keys | `SO-1`, `SO-2` |
 | people | none: write "the maintainer" or "a person" |
 | dates and times | `2030-01-31`, times in UTC with `Z` |

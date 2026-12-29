@@ -16,6 +16,37 @@ scripts/sync_harness.py
 make check
 ```
 
+## Unreleased: the code of a JavaScript step, and more platform notes
+
+- **A style for JavaScript steps.** The new page `docs/conventions/javascript.md` says when a step
+  needs code at all, how the code is laid out so that `exports.main` reads like a summary, how
+  names, inputs, outputs, comments and errors are written, how a step is tested on your machine
+  and compared with the code it replaces, and what Workato gives the code. It has an example
+  before and after.
+- **A new rule.** `AGENTS.md` has **A code step can be read**; its reason is in
+  `docs/conventions/rationale.md`. `workato-recipe-edit` and `recipe-review` apply it. A step that
+  works is brought to the style when its code changes next, not before.
+- **Long lists live in a data table.** The same page has the pattern: a search step looks the
+  value up, the code gives the verdict. `workato-assets` has the import of many rows from one CSV
+  file, and `workato-prod-deploy` says that rows do not travel with a deployment on their own and
+  that a table gets its rows in Prod before the recipe that reads it.
+- **The name of a property that holds a secret** contains `secret`, `password` or `key`, so that
+  the project properties page hides its value (`docs/conventions/data-masking.md`).
+- **New observations** in `docs/knowledge/workato/recipe-builder-traps.md`: the fields of a code
+  step are stored twice, a text filter of a data table is looser than code, an empty table is no
+  error, and a test case runs for real where nothing is mocked, with the calls that run one. Also:
+  a description loses text in angle brackets, what a skipped block does, two starts that fail
+  although the recipe looks right, what `wk recipes validate` does not check, how a repeated job is
+  repeated, and that a property cannot be deleted through the API.
+- **Names across environments.** A connection renamed in Prod only, and a renamed folder, change
+  what the next deployment creates: `docs/setup/maintaining.md` has the procedure, and
+  `workato-prod-deploy` the check before a deployment.
+- **The description of a project** has its call in `workato-assets`, with the present name that
+  has to go along. `workato-job-history` says what a job record can leave out.
+
+An older recipe needs no change. If your developers already have a JavaScript standard, keep it
+and record that in `docs/conventions/decisions.md`.
+
 ## Unreleased: a leak check before every commit and every push
 
 - **Git hooks read what leaves.** `make check` and CI read the files as they are, and CI reads a
