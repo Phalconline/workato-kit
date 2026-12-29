@@ -27,6 +27,7 @@ Tools a person may use on their own machine, which nothing in the repository dep
 | `gh` | pull requests and CI runs, once the repository is on GitHub |
 | `jq`, `rg` | reading JSON, searching the tree |
 | Workato Connector SDK | local tests of a custom connector (the `connector-development` skill) |
+| Node.js, Prettier | running and formatting the code of a JavaScript step before it goes into a recipe ([javascript.md](../conventions/javascript.md)) |
 
 Not verified: Workato Labs also publishes recipe-writing skills
 (<https://github.com/workato-devs/recipe-skills>), which teach a flow of writing recipe JSON and

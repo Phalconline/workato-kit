@@ -1,9 +1,10 @@
 # Traps of the recipe builder, `wk` and the API
 
-These are observations from one workspace, not statements of Workato. None of them is in the
-Workato documentation as far as we found; what was read in `wk ... --help` says so where it
-stands. Behavior changes with versions of the platform, of `wk` and of the MCP server: check a
-trap before you rely on it, and tell the kit when one no longer holds.
+These are observations from one workspace, not statements of Workato. As far as we found, they are
+not in the Workato documentation; where a part of one is, "Documented" and the page stand next to
+it, and what was read in `wk ... --help` says so too. Behavior changes with versions of the
+platform, of `wk` and of the MCP server: check a trap before you rely on it, and tell the kit when
+one no longer holds.
 
 "The builder" below is the recipe builder of the Workato MCP server (`recipe_builder_*` tools).
 "The raw JSON" is the recipe JSON `wk recipes pull <id>` writes, by one GET, or
@@ -89,6 +90,23 @@ change. The skill `workato-recipe-edit` makes that part of the procedure.
   and after the update count the line breaks in a fresh pull. A harness that asks for approval may
   show a line break as `[U+000A]`; in Workato it is an ordinary line break.
 
+### A description loses text in angle brackets
+
+- **What happens:** Workato reads `<date>` in a recipe description as a tag and drops it on save:
+  `<date>_orders.csv` is stored as `_orders.csv`, without an error.
+- **What to do:** write a placeholder without brackets, such as `YYYY-MM-DD_orders.csv`, and
+  compare the saved description with the one you sent.
+
+### A skipped block
+
+- Documented (<https://docs.workato.com/en/recipes/steps/skip-step.html>): skipping an IF or a loop
+  skips every step inside it, and a step inside cannot be unskipped on its own.
+- Observed: the steps inside a skipped block lose their display texts (`title`, `description`) in
+  the saved JSON, and a deployment does not map the ids in them: a call step in such a block keeps
+  the Dev recipe id of its callee in Prod. That is harmless while the block stays skipped.
+- **What to do:** to switch such a block on again, unskip it in Dev and deploy, then read the id
+  of the callee in the Prod recipe. Not verified: that this deployment maps the id.
+
 ## Fields the builder writes wrong
 
 ### A datapill in a picklist field becomes a broken string
@@ -146,6 +164,17 @@ change. The skill `workato-recipe-edit` makes that part of the procedure.
 - **What to do:** add the property there too, then pull the raw JSON and check that the key is
   still there.
 
+### The fields of a code step are stored twice
+
+- **What happens:** a JavaScript step (provider `js_eval`) holds its code in `input.code`. Its
+  output fields are in `input.code_output_schema_json` and again in the `extended_output_schema`
+  of the block. Its input fields are in `input.code_input.schema` and again in the
+  `extended_input_schema`; their values are in `input.code_input.data`. An edit of the raw JSON
+  changes only the copy you edit.
+- **What to do:** when you add or remove a field in the raw JSON, change both copies, then read
+  the saved recipe back. A field that the code returns and the schema does not list is invisible
+  to every later step.
+
 ### Typed controls refuse formula mode
 
 - **What happens:** integer and date-time controls (for example parameters of a data table
@@ -188,7 +217,8 @@ change. The skill `workato-recipe-edit` makes that part of the procedure.
   and each reader again. A variable that is never updated may stay scalar.
 - **Also:** one Update step may change several variables only when they come from the same
   declaration. References to two declarations pass the builder and fail the start check with
-  "Variable referred is undeclared in input field"; use one Update step per declaration.
+  "Variable referred is undeclared in input field"; use one Update step per declaration. Neither
+  `wk recipes validate` nor `recipe_get` reports it.
 
 ### An object variable needs the `variables` form
 
@@ -224,6 +254,14 @@ change. The skill `workato-recipe-edit` makes that part of the procedure.
 - The DSL names steps `<action>_<UI number>` (`foreach_31`, `catch_37`), not by the `as` ids of
   the raw JSON. A datapill path element `current_item` renders as `[0]`.
 
+### Two starts that fail although the recipe looks right
+
+- **A call to a recipe that was deleted.** The recipe can be saved, and its start fails with
+  "Recipe function with the id specified doesn't exist". Remove the call step or skip it.
+- **An error kept from the last save.** A recipe that was saved while its connection could not
+  reach a file keeps failing its start with the same `403 Forbidden` after the access is granted.
+  Saving the stopped recipe once more, with unchanged code, lets it start.
+
 ## Properties and schemas
 
 ### Renaming a project property breaks its datapills silently
@@ -234,6 +272,13 @@ change. The skill `workato-recipe-edit` makes that part of the procedure.
   property that does not exist.
 - **What to do:** after a rename, run the lint on every project and point each stale datapill at
   the new name. If a called function no longer declares a parameter, remove the call parameter.
+
+### The API cannot delete a project property
+
+- Documented (<https://docs.workato.com/en/workato-api/project-properties.html>): the endpoints
+  list properties and create or update them; there is none that deletes one. A person deletes a
+  property in the Workato UI. Not verified: a new name sent through the API creates a second
+  property and leaves the old one.
 
 ### A caller keeps the old parameter schema of a function
 
@@ -273,6 +318,9 @@ change. The skill `workato-recipe-edit` makes that part of the procedure.
   form `<name>_<first 4 hex characters of the uuid>`, point the datapills at the new `as`, and
   number the steps depth-first. The recipe lands stopped, with the connections of its `config`
   bound. Run `wk lint` on the file before the import and `scripts/lint_recipes.py` after it.
+- `wk recipes validate <file>` does not check whether a datapill points at a field its step really
+  returns. `recipe_get` does after the import, under "Inconsistencies detected": read that part
+  every time.
 - A webhook trigger uploaded as raw JSON loses its payload schema unless the trigger block
   carries its extended input schema and the flag that marks its setup wizard as finished
   (`wizardFinished`). Copy both from a trigger that was set up in the UI, then read the saved
@@ -285,6 +333,26 @@ change. The skill `workato-recipe-edit` makes that part of the procedure.
   every code step before the upload (rule **A description describes**).
 - `wk recipes get <id> -j` can report `version` 0 for a recipe that was saved many times. To see
   whether a recipe changed, compare a fresh `wk recipes pull` with your base file.
+
+## Data tables
+
+### A text filter is looser than your code
+
+- **What happens:** asked through the record API, an equals filter on a text column ignored the
+  case of the letters; a blank value found nothing; a value of more than about 750 characters was
+  refused with HTTP 400. Documented: filtering uses only the first 756 characters of a text
+  column. Not verified: that the search action of a recipe behaves the same in each point.
+- **What to do:** clean and cut a value that comes from outside in the filter field itself, for
+  example with `.to_s.strip.slice(0, 500)`. Where the match has to be exact, compare the row that
+  was found once more in the step that decides.
+
+### An empty table is no error
+
+- **What happens:** a search that finds nothing succeeds. A recipe that decides by a table gives
+  a wrong answer without a failed job while that table is empty, for example right after its
+  first deployment (`workato-prod-deploy`, "What does not travel").
+- **What to do:** put the rows into Prod before the recipe that reads them, count them, and write
+  into the recipe doc what an empty table does.
 
 ## Schedules and test copies
 
@@ -307,14 +375,49 @@ change. The skill `workato-recipe-edit` makes that part of the procedure.
 - A replayed payload is not a replay of the world: an API read in the copy returns the current
   state of the record, not its state when the original event happened.
 
+### A test case runs for real where nothing is mocked
+
+- **What happens:** a test case holds mock data and checks for chosen steps of one recipe
+  (documented: <https://docs.workato.com/en/test-automation/test-case.html>). Observed: a step
+  without mock data runs for real, with its connection, and the run is a job in the job list of
+  the recipe.
+- **Through the API** (documented: <https://docs.workato.com/en/workato-api/test-automation.html>):
+  list the test cases of a recipe, start the ones you name, read the result. A body with
+  `recipe_id`, `folder_id` or `project_id` in place of `test_case_ids` runs every test case found
+  there.
+
+  ```bash
+  scripts/wk_api.py dev GET /recipes/<recipe id>/test_cases
+  ```
+
+  ```bash
+  scripts/wk_api.py dev POST /test_cases/run_requests --write --json '{"test_case_ids": ["<id>"]}'
+  ```
+
+  ```bash
+  scripts/wk_api.py dev GET /test_cases/run_requests/<run request id>
+  ```
+
+  The last answer has a `status` per test case and the id of its job. Read the steps of that job:
+  they show which path the run took.
+- Observed: a test case does not start while a connection of the recipe is disconnected. The
+  error says that the recipe contains errors.
+- **What to do:** the list does not show which steps are mocked: look at the test case in the UI
+  first. Run one only when a person asked for that run (rule **No jobs on your own**), and say
+  which steps will reach a real system. It proves the path it took, nothing else.
+
 ### Repeating a job
 
 - `wk recipes jobs retry <recipe-id> <job-id>` repeats jobs with the latest recipe version
   (`wk recipes jobs --help`). The job page in the UI has "Repeat this job", which also uses the
   latest version. The MCP server cannot repeat a job.
 - The answer of the command names no new job. The repeat appears in the job list of the recipe
-  some seconds later, as a new job marked `is_repeat`, and the original job leaves that list.
+  some seconds later, as a new job marked `is_repeat`.
 - An edit or a deployment made since the original job applies to the repeat.
+- A job that is itself a repeat cannot be repeated by its own id (`wk` 1.0.3 stops with
+  `cannot unmarshal object`). Use its `master_job_id`, the id of the original job.
+- With `--status failed` the list shows only the latest run of an event: an original that was
+  repeated is missing there and stands in the full list, its first error included.
 - A repeated job of a recipe function runs alone, with its original parameters: nothing is
   returned to the recipe that called it the first time.
 - Repeat a job only when a person asked for it (rule **No jobs on your own**).
@@ -357,6 +460,23 @@ change. The skill `workato-recipe-edit` makes that part of the procedure.
 - **What to do:** keep a record of the account or API client behind each connection
   (`workato-assets`, "The record of a connection"). A connection under a person's own account
   stops working when that account is closed.
+
+### A connection renamed in Prod breaks the next deployment
+
+- **What happens:** a deployment looks for the Prod connection by the name it has in Dev. When it
+  finds none, it creates a new, empty connection of that name, binds the recipes of the project
+  to it, and stops a running recipe whose binding changed. The connection that was renamed stays
+  behind, authorized and used by nothing.
+- **What to do:** rename in Dev and in Prod in one go, with no deployment in between. Before a
+  deployment, compare the names of the connections in both environments.
+
+### The base URL of an HTTP connection does not travel
+
+- **What happens:** a recipe with relative paths works in one environment and fails in the other
+  with "URL must be absolute or a URL prefix must be defined". The API does not show the base URL
+  of a connection, so no comparison finds the gap.
+- **What to do:** after the first deployment of an HTTP connection a person fills in its base URL
+  in Prod together with the credential. Or the recipe takes the host from a project property.
 
 ### A second HTTP connection is another connector
 
@@ -411,3 +531,8 @@ change. The skill `workato-recipe-edit` makes that part of the procedure.
 - The audit page in the browser follows the environment the person's session is in, so it can
   show Prod only. Do not switch a person's environment to read it.
 - The versions of a recipe (author and time, no code): `GET /recipes/<id>/versions`.
+- Documented (<https://docs.workato.com/en/features/activity-audit-log.html>): an entry is kept
+  for one year.
+- Observed: a filter by event type works (`include_event_types[]=recipe_stopped`), and a filter by
+  resource type can return nothing. A call made with an API token stands under the name of a
+  person who did not make it: check before you name anyone.

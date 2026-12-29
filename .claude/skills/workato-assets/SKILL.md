@@ -52,6 +52,10 @@ empty one in a folder of that project (or of the shared project):
 wk -p <dev-profile> connections create --name "<name>" --provider <provider> --folder <folder id>
 ```
 
+A connection that exists in both environments is renamed in both, with no deployment in between:
+the next deployment looks for it by its Dev name (observed:
+`docs/knowledge/workato/recipe-builder-traps.md`).
+
 Apart from creating, `wk` can rename a connection (`wk connections update <id> --name`),
 disconnect it and delete it; it cannot set the authentication. Disconnecting and deleting fall
 under **Nothing destructive in silence**.
@@ -145,6 +149,31 @@ was asked**). A workspace that wants its tags kept current says so in the last s
   existing tag, and add it to the convention in the same task.
 - Tags you assign in Dev reach Prod only with a deployment that includes tags; otherwise they are
   assigned in Prod after the deployment that brings the recipe there (`workato-prod-deploy`).
+- The API tags recipes and connections only, so a person tags a data table in the Workato UI. Name
+  each new table in your report, with its environment and the tag it needs.
+
+## The description of a project
+
+A project can carry a short description that everyone sees in Workato. One sentence is enough:
+what the project does and the main systems it covers, with no dates, ids, names of people or
+state of a rollout. Setting it is a write, so it needs a request (rule **Change only what was
+asked**).
+
+The call takes the name as a required field and sets it (documented:
+<https://docs.workato.com/en/workato-api/folders.html>, "Update a project"). Read the project
+first and send its present name, or you rename it:
+
+```bash
+scripts/wk_api.py dev GET /projects
+```
+
+```bash
+scripts/wk_api.py dev PUT /projects/<project id> --write \
+  --json '{"name": "<present name>", "description": "<one sentence>"}'
+```
+
+Read the project again afterwards. Not verified: that a deployment carries the description to
+Prod.
 
 ## Data tables and lookup tables
 
@@ -171,8 +200,41 @@ scripts/wk_api.py dev POST /tables/<uuid>/query --data-tables --json '{"limit": 
 
   Creating, changing or deleting a row needs `--write` and a request that asks for that change.
   Read the rows back afterwards, and keep them out of the repository and out of chat.
+- **Many rows go in as one CSV file** (documented, same page, "Record import APIs"), when the
+  request asks for that write. The file stays below `tmp/`. First ask for an upload link:
+
+```bash
+scripts/wk_api.py dev POST /tables/<uuid>/records/import/file/upload_link --data-tables --write \
+  --json '{"file_format": {"format": "csv", "has_header": true, "delimiter": "comma", "quote": "double", "encoding": "utf-8"}}'
+```
+
+  Upload the file to the address of the answer. That address works without a credential: use it
+  at once and write it down nowhere.
+
+```bash
+curl -X POST -H 'Content-Type: text/csv' --data-binary @tmp/<topic>/rows.csv '<url of the answer>'
+```
+
+  Start the import, one entry in `fields` per column. The mode `assert_table_empty` refuses a
+  table that has rows and `append` adds to them; `truncate_table` deletes every row first, so it
+  needs the request to say so (rule **Nothing destructive in silence**).
+
+```bash
+scripts/wk_api.py dev POST /tables/<uuid>/records/import/start --data-tables --write \
+  --json '{"filename": "rows.csv", "mode": "assert_table_empty", "fields": [{"field_name": "<column>", "file_column_label": "<header>"}]}'
+```
+
+  The import runs on its own. Read `records_import_status` until `status` is `completed` or
+  `failed`, and compare `processed_records` with the rows of your file, the header not counted:
+
+```bash
+scripts/wk_api.py dev GET /data_tables/<uuid>
+```
 - Keep the state of one project in a data table inside that project; a lookup table serves data
   that several projects share.
+- A long list that a code step decides by lives in a data table too, not in the code
+  (`docs/conventions/javascript.md`, "A long list lives in a data table"). Its rows do not travel
+  with a deployment on their own (`workato-prod-deploy`, "What does not travel").
 - Each lookup table is described in `workato/workspaces/<workspace>/lookup-tables/` (purpose,
   fields, and a "Used by" list), refreshed by `scripts/sync_lookup_tables.py`. "Used by" lists
   the documented recipes whose index entry names the table: the index records a lookup table

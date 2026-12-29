@@ -83,6 +83,10 @@ you could not read one, say that instead of guessing.
   every run of a rare schedule is a finding that one week never shows.
 - One failure and a failure that repeats are different findings. Group failed jobs by the step
   that failed and its error before you report them.
+- **A job record may not be the whole job.** Documented
+  (<https://docs.workato.com/en/recipes/jobs.html>): a workspace without full loop visibility shows
+  only the last iteration of a loop. Observed: a long list or a long text can come back cut. Do
+  not add up a job from such a step, and say what the record leaves out.
 
 ## Before you name a cause
 

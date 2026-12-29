@@ -42,6 +42,8 @@ so a review is worth most when someone else does it: the `recipe-reviewer` role,
 - A recipe that selects people or records takes only the ones it should, and its doc says how
   it decides, for example only active accounts.
 - An empty result, more than one match and a list longer than one page each have a defined end.
+- A recipe that decides by a list in a data table: the doc says what an empty table does, and the
+  table has its rows in Prod before the recipe runs there.
 
 **Failures show**
 
@@ -70,6 +72,10 @@ so a review is worth most when someone else does it: the `recipe-reviewer` role,
   result or a `catch` message (rule **Sensitive data stays out of job history**).
 - No hardcoded id, host, channel or threshold where a project property or a named recipe
   variable belongs (`MAGIC_LITERAL` of the lint).
+- A JavaScript step follows `docs/conventions/javascript.md` (rule **A code step can be read**):
+  `exports.main` alone tells what the step does, no long data stands above the logic, no number
+  or pattern is without a name, and the returned fields match the output schema. A step that this
+  change did not touch is not a finding.
 - The description says what the recipe does and compares it with nothing (rule **A description
   describes**). Step comments are true.
 - The columns of the Jobs tab fit this recipe (rule **A recipe has a Jobs view**).
