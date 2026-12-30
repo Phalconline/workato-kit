@@ -55,6 +55,12 @@ so a review is worth most when someone else does it: the `recipe-reviewer` role,
   otherwise the update does nothing and no error appears (observed:
   `docs/knowledge/workato/recipe-builder-traps.md`, "Variables").
 
+**It does not call once per record without need**
+
+- A call to another system inside a loop runs once per item. Where the connector has a batch
+  action for the same work, that is a finding: every successful action counts as a task, and many
+  single calls run into rate limits. A note when the list stays short, "fix soon" when it can grow.
+
 **The stored form is what was meant** (observed, same page, "Fields the builder writes wrong")
 
 - The `toggleCfg` of a field that holds a datapill matches a sibling step that works.
@@ -90,6 +96,29 @@ so a review is worth most when someone else does it: the `recipe-reviewer` role,
 - The repo doc says what the JSON does (`recipe-docs`).
 - What Prod needs before a deployment: a property value, a connection to authorize, a table.
 - What the deployment restarts, and who calls those recipes (`change-impact-review`).
+
+## Test cases
+
+A Workato test case runs one recipe with mock data for chosen steps and checks the result. Reading
+the list is part of the review:
+
+```bash
+scripts/wk_api.py dev GET /recipes/<dev recipe id>/test_cases
+```
+
+- Say in the review which test cases the recipe has, or that it has none. None is a note, not a
+  reason to hold a deployment. A test case is made in the Workato UI, by a person.
+- **The review does not run one.** A step without mock data acts on the real system, and the list
+  does not show which steps are mocked. Offer the run, and say that a person has to look at the
+  mocks in the UI first.
+- When a person asked for the run, it is made from the main conversation, never by a reviewer
+  role (**No jobs on your own**). The calls are in
+  `docs/knowledge/workato/recipe-builder-traps.md`, "A test case runs for real where nothing is
+  mocked". Report the status of each test case, the job by its link, and the steps the coverage
+  lists as not reached (documented: <https://docs.workato.com/workato-api/test-automation>).
+- A passed test case proves the path it took, nothing else.
+- Not verified: which Workato plans include test cases. An error on the list is reported as "could
+  not be checked", not as "none".
 
 ## Not a finding
 

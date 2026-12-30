@@ -257,6 +257,36 @@ something the deployment changed: the page of each changed recipe, and the proje
 where it describes them, from the Prod recipes (`confluence-recipe-pages`). That is part of the
 deployment, not a separate request. Report the pages and what changed.
 
+## Undo a deployment
+
+The way back is the same way: the old version goes into Dev and is deployed again. "Restore this
+version" on the Prod recipe is a direct edit, which the next deployment overwrites (rule **Prod
+changes only by deployment**).
+
+1. **Limit the damage first.** If the recipe does harm in Prod now, offer to stop it and say what
+   the stop does to its callers and its trigger (`workato-start-stop`). Stop it when the request
+   says so.
+2. **Find what ran before.** The commit of the Prod copy before this deployment holds it:
+
+   ```bash
+   git log --oneline -- workato/workspaces/<workspace>/projects/<slug>/
+   git diff <commit before> <commit after> -- workato/workspaces/<workspace>/projects/<slug>/
+   ```
+
+   Read these files, never upload them into Dev: they hold the ids of Prod.
+3. **Undo in Dev** what the deployment brought, recipe by recipe ("Undo a push" in
+   `workato-recipe-edit`). Dev can hold later work that was never deployed: name it and ask what
+   happens to it.
+4. **Compare, then deploy again** when a person asks for that deployment. The checks before a
+   deployment apply. A deployment takes the whole project, so every difference
+   `scripts/prod_drift.py` shows goes to Prod, not only the undo.
+5. **Say what stays.** A deployment deletes nothing, so an asset that was new to Prod is still
+   there: a recipe among them stays stopped, or is stopped when the request says so. Table rows,
+   property values and records that jobs already changed stay too. Name each one, and who can
+   put it right.
+
+Then do the steps of "After" again.
+
 ## This workspace
 
 If `workato/workspaces/<workspace>/notes/workato-prod-deploy.md` exists, read it before you act:
