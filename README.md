@@ -87,9 +87,13 @@ Jira and Confluence are an optional integration, off by default.
 The scripts and the setup path were run on macOS against a real Dev and Prod account in the US
 data center of Workato. The rules, the skills and the guard hook were used with Claude Code.
 
-Not run: `make dev` on a second machine, Linux, another data center, the file store of `wk`, and
-every harness other than Claude Code. They are expected to work. The Workato MCP server is not
-available in the CN data center, so there only the CLI and the scripts work.
+On Linux only the offline part is tested: CI runs `make dev check` on Ubuntu 24.04 for every pull
+request and on `main`.
+
+Not run: the Workato side of the setup on Linux (`wk`, the scripts that read a real account, the
+MCP server), another data center, the file store of `wk`, and every harness other than Claude
+Code. They are expected to work. The Workato MCP server is not available in the CN data center, so
+there only the CLI and the scripts work.
 
 ## Start here
 

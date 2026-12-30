@@ -7,9 +7,9 @@ for your colleagues.
 
 Supported systems: macOS and Linux. Windows only through WSL (not verified). What was run: the
 scripts and the setup path on macOS, against a real Dev and Prod environment of one account in
-the US data center; the rules, skills and the guard hook with Claude Code. Not run: Linux,
-another data center, the file store of `wk`, another harness, and `make dev` on a second
-machine.
+the US data center; the rules, skills and the guard hook with Claude Code; on Linux only the
+offline part, `make dev check`, which CI runs on Ubuntu 24.04. Not run: the steps on Linux that
+reach Workato, another data center, the file store of `wk`, and another harness.
 
 ## What to ask for first
 
