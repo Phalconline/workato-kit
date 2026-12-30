@@ -37,6 +37,7 @@ and only the offline checks work (`docs/setup/new-workspace.md`).
 | `docs/setup/`, `docs/conventions/`, `docs/knowledge/` | setup, conventions, platform notes | the kit; the workspace's own decisions go to `docs/conventions/decisions.md`, its own notes to `docs/knowledge/workspace/` |
 | `scripts/`, `tests/`, `Makefile`, `pyproject.toml` | tooling in Python and its offline checks: `make check` | the kit; a workspace adds its own as `scripts/ws_*.py` with `tests/test_ws_*.py` |
 | `.agents/` | skills, subagent roles and the sources of every harness file | the kit, then `scripts/sync_harness.py`; a workspace adds its own skill as `.agents/skills/ws-<name>/` |
+| `.githooks/` | the git hooks that run the leak check before a commit and a push | the kit |
 | `tmp/` | your personal working cache; git-ignored | you; see "Working cache" |
 
 ## Environments and ids

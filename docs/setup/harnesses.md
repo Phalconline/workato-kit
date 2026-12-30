@@ -53,6 +53,10 @@ The Codex hook file `.codex/hooks.json` is not generated: the kit ships it as it
 Not verified: every row but Claude Code's. They say what the vendors document; nobody has tried
 them with the kit.
 
+The git hooks in `.githooks/` depend on no harness: git runs them for every commit and every push,
+whoever makes it, once `make dev` or `git config core.hooksPath .githooks` switched them on in the
+clone. They read what leaves for leaks (rule **The leak check stays on**).
+
 The guard is `scripts/guard_wk.py`. It blocks the `wk` commands of the rules **No package commands**
 and **Secrets** (`wk pull`, `wk diff`, `wk clone`, `wk push`, `wk auth token`, `wk mcp auth-header`,
 `wk --verbose`), shell commands that name `profiles.env`, `wk ... -o` with a file outside `tmp/`,
@@ -88,7 +92,8 @@ you commit.
 The allowed scripts write files of the repository and of `tmp/`: the Prod copy, the recipe
 index, the lookup-table descriptions, `prod_recipe_id` in recipe docs, lint and comparison
 output. Read `git diff` before you commit. Of `scripts/doc_sync.py` only `plan` and `status` are
-allowed, which write nothing: `stamp` records that a doc was compared with Workato, so it asks. Three allowed commands take an output path:
+allowed, which write nothing: `stamp` records that a doc was compared with Workato, so it asks.
+Three allowed commands take an output path:
 `wk recipes pull` and `wk recipes export` may write with `-o` only below `tmp/` (the guard blocks
 any other path), and `scripts/prod_jobs_report.py --out` refuses a file outside `tmp/`.
 

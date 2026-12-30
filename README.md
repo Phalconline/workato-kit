@@ -22,20 +22,48 @@ permissions and a guard hook:
 - an agent changes recipes in Dev only, and Prod changes only by deployment;
 - every recipe of a project deployed to Prod has a copy in git, so a change shows up as a diff;
 - a recipe doc says only what was read from the recipe, and marks anything else as unverified;
-- what an agent may run without asking is written down, and so is what it must never run.
+- what an agent may run without asking is written down, and so is what it must never run;
+- every commit and every push is read for secrets before it leaves the machine.
 
 ## What you get
 
 | Part | What it does |
 |---|---|
 | Rules for agents | [AGENTS.md](AGENTS.md), one file every harness loads: named rules for writing to Workato, for the repository and for the docs, and a last section for the rules of your own workspace |
-| Skills | procedures an agent loads when a task matches: check which environment it acts in, edit a recipe, stop and start one, deploy a project to Prod, read and refresh recipe JSON, manage connections and other assets, read job history, review the impact of a change, review a recipe before its deployment, replace an old recipe with a rebuilt one, build a connector, document a recipe, commit and merge; optional skills for Jira and Confluence |
+| Skills | fourteen procedures an agent loads when a task matches, from a recipe edit to a deployment, and three optional ones for Jira and Confluence: [What you can ask for](#what-you-can-ask-for) |
+| Subagent roles | six roles for work beside the main conversation: Workato reads, design, small tasks, log analysis, recipe review and leak review. None of them writes to Workato ([docs/setup/skills.md](docs/setup/skills.md#subagent-roles-and-models)) |
 | A copy of Prod in git | `scripts/sync_recipes.py` copies the recipes of every project deployed to Prod as JSON, by plain reads; `scripts/prod_drift.py` compares the live Dev recipes with the live Prod recipes |
-| Docs | one doc per recipe from a template and an index of them, with a record of when each doc was last compared with Workato; setup pages, conventions (recipe docs, the Jobs view, data masking, the code of JavaScript steps) and notes on how the platform behaves |
+| Docs that stay true | one doc per recipe from a template, and an index of them. `scripts/doc_sync.py` records when each doc was last compared with Workato and lists the ones that are stale |
+| Conventions for recipes | what a recipe shows in its [Jobs view](docs/conventions/job-view.md), which steps get [data masking](docs/conventions/data-masking.md), and how the [code of a JavaScript step](docs/conventions/javascript.md) is written. The lint warns about an unmasked credential, and checks the Jobs view where a project switches that on |
+| Platform notes | [how Workato behaves](docs/knowledge/README.md) where it surprises: the recipe builder, error handling, queueing, tags |
 | Tooling | twenty-two Python scripts on the standard library only: setup, reads from Workato, lint, generators and offline checks. None changes Workato unless its help says so |
-| Guardrails | for Claude Code: an allow list of commands that only read Workato, a deny list for the package and token commands of `wk` and for the credential files, and a hook that blocks the `wk` commands the rules forbid. For every harness and every person: git hooks that read each commit, its message and each push for secrets and for workspace data before it leaves the machine |
+| Guardrails | for Claude Code: an allow list of commands that only read Workato, a deny list for the package and token commands of `wk` and for the credential files, and a hook that blocks the `wk` commands the rules forbid. For every harness and every person: git hooks that read each commit, its message and each push for secrets, and the kit's own files for workspace data, before anything leaves the machine |
 | One source for six harnesses | Claude Code, Codex, Cursor, Gemini CLI, Antigravity CLI and GitHub Copilot get their rules, MCP servers and skills from one source, and Claude Code and Codex also their subagent roles (only Claude Code was tested) |
 | Offline checks | `make check`: lint, format, types, unit tests, JSON and registry, generated harness files, links, step numbers in recipe docs, secret patterns and a check that the kit's own files hold no workspace data. After a one-time `make dev` it needs no account and no network |
+
+## What you can ask for
+
+You ask in plain words, and the agent loads the skill that matches. For example:
+
+| You ask | What the agent follows |
+|---|---|
+| "Change this recipe", "build a recipe that ..." | [workato-recipe-edit](.agents/skills/workato-recipe-edit/SKILL.md): a fresh copy as the base, the edit in Dev, a check of the saved recipe, the lint |
+| "Review this recipe before we deploy it" | [recipe-review](.agents/skills/recipe-review/SKILL.md): a read-only checklist against the raw JSON |
+| "Deploy this project to Prod" | [workato-prod-deploy](.agents/skills/workato-prod-deploy/SKILL.md): compare Dev with Prod, deploy, then check Prod and refresh its copy |
+| "Replace this old automation" | [recipe-replacement](.agents/skills/recipe-replacement/SKILL.md): take stock, plan, rebuild in Dev, switch, and the way back |
+| "What breaks if we change or remove this?" | [change-impact-review](.agents/skills/change-impact-review/SKILL.md): who calls the recipe and what shares its assets |
+| "Why did this job fail?", "who stopped this recipe?" | [workato-job-history](.agents/skills/workato-job-history/SKILL.md): the job, its failing step, the audit log |
+| "Stop this recipe", "start it again" | [workato-start-stop](.agents/skills/workato-start-stop/SKILL.md): what a stop does to callers, and the start order |
+| "Does this connection work?", "import these rows", "tag these recipes" | [workato-assets](.agents/skills/workato-assets/SKILL.md): connections, tags, data tables, and what depends on an asset before it is deleted |
+| "Was Prod edited directly?" | [workato-recipe-json](.agents/skills/workato-recipe-json/SKILL.md): read recipe JSON, refresh the Prod copy, look for drift |
+| "Document this recipe", "are the docs up to date?" | [recipe-docs](.agents/skills/recipe-docs/SKILL.md): the template, the doc sync, the index |
+| "Build a custom connector" | [connector-development](.agents/skills/connector-development/SKILL.md) |
+| "Commit this", "open a pull request" | [repo-git-flow](.agents/skills/repo-git-flow/SKILL.md), and [leak-review](.agents/skills/leak-review/SKILL.md) for text that leaves the machine |
+
+Before the first write of a session the agent also proves which environment it acts in
+([environment-preflight](.agents/skills/environment-preflight/SKILL.md)). Your workspace adds its
+own facts to a skill in a notes file, and its own skills as `ws-<name>`
+([docs/setup/skills.md](docs/setup/skills.md)).
 
 ## How it works
 
@@ -45,9 +73,13 @@ permissions and a guard hook:
    your projects and the harness files.
 3. `scripts/sync_recipes.py prod` takes the first copy of your Prod recipes.
 4. Agents change recipes in Dev through the Workato MCP server and `wk`, and follow the skills.
-   When a person asks for it, an agent deploys the project to Prod.
-5. After a deployment the Prod copy is refreshed and committed together with the docs.
-6. Kit updates arrive by `git merge` from the kit, which your repository keeps as a second
+   Before an edit they bring the docs around the recipe up to date; after it they lint the recipe
+   and compare its doc again.
+5. A changed recipe can be reviewed in Dev by a second reader. When a person asks for it, an
+   agent deploys the project to Prod.
+6. After a deployment the Prod copy is refreshed and committed together with the docs. The git
+   hooks read the commit and the push for leaks.
+7. Kit updates arrive by `git merge` from the kit, which your repository keeps as a second
    remote.
 
 You do not work in the kit itself: your workspace lives in the private repository you create
@@ -113,8 +145,8 @@ make dev
 make check
 ```
 
-`make dev` installs Ruff and mypy into `.venv/` once. Then read [AGENTS.md](AGENTS.md): it is the
-rules file every harness loads.
+`make dev` installs Ruff and mypy into `.venv/` once and switches on the git hooks of this clone.
+Then read [AGENTS.md](AGENTS.md): it is the rules file every harness loads.
 
 ## What is where
 
@@ -126,6 +158,8 @@ rules file every harness loads.
 | [workato/workspaces/](workato/workspaces/README.md) | your workspace once it is created: registry, Prod recipe JSON, notes for the skills |
 | [workato/workspace-template/](workato/workspace-template/README.md) | what `scripts/init_workspace.py` copies into a new workspace folder |
 | [.agents/](.agents/) | skills, subagent roles and the sources of every harness configuration file |
+| [.githooks/](.githooks/) | the git hooks that run the leak check before a commit and a push |
+| [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md), [CHANGELOG.md](CHANGELOG.md) | how to change the kit, what it protects and what it does not, and what changed |
 | `.codex/hooks.json`, `.cursorignore`, `.geminiignore` | written by hand, owned by the kit: the guard hook of Codex and the files two harnesses must not read |
 | `.claude/settings.json`, `.claude/skills/`, `.claude/agents/`, `.codex/agents/`, `.codex/config.toml`, `.cursor/mcp.json`, `.gemini/settings.json`, `.mcp.json`, `.agents/mcp_config.json`, `.agents/generated-files.json` | harness files generated by `scripts/sync_harness.py`; never edited by hand |
 | [tmp/](tmp/README.md) | your personal working cache; git-ignored |

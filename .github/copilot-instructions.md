@@ -11,8 +11,8 @@ When reviewing a change, check these first:
   `master.key` or `settings.yaml` file. Personal data from a job title or an error text, such as
   an e-mail address, is written as `<user>`.
 - Nothing under `workato/workspaces/<workspace>/projects/`, and not
-  `inventory/recipes-index.json`, was edited by hand: they change only through the scripts that
-  generate them. `inventory/recipes.json`, an optional sheet of recipes, is kept by hand.
+  `inventory/recipes-index.json`, `inventory/doc-sync.json` or `docs/recipe-index.md`, was edited
+  by hand: they change only through the scripts that generate them. `inventory/recipes.json`, an optional sheet of recipes, is kept by hand.
 - No rows of lookup tables or data tables anywhere.
 - No link to a file under `tmp/`, other than `tmp/README.md`.
 - No file below the root is named `CLAUDE.md`, `AGENTS.md` or `GEMINI.md`, in any letter case.

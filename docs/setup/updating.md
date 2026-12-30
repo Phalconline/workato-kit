@@ -58,7 +58,7 @@ git add .claude .codex .cursor .gemini .mcp.json .agents/mcp_config.json \
 git commit -m "Regenerate the harness files after the kit update"
 ```
 
-Then push to your own repository:
+Then push to your own repository. The git hooks read the push for leaks first:
 
 ```bash
 git push
@@ -92,7 +92,7 @@ says what to do.
 
 | Owned by the kit: a workspace repository does not edit them | Owned by the workspace repository |
 |---|---|
-| `scripts/` and `tests/` of the kit, `Makefile`, `pyproject.toml`, `.github/workflows/` except `ws-*.yml`, `.gitignore`, `.gitattributes`, `.editorconfig`, `.python-version`, `.cursorignore`, `.geminiignore` | `workato/workspaces/<workspace>/`, all of it: registry, Prod copies, templates, connectors, lookup tables, inventory, `harness.json`, `notes/` |
+| `scripts/` and `tests/` of the kit, `Makefile`, `pyproject.toml`, `.github/workflows/` except `ws-*.yml`, `.gitignore`, `.gitattributes`, `.editorconfig`, `.python-version`, `.cursorignore`, `.geminiignore`, `.githooks/` | `workato/workspaces/<workspace>/`, all of it: registry, Prod copies, templates, connectors, lookup tables, inventory, `harness.json`, `notes/` |
 | `.agents/`: skills except `ws-*`, roles, `agents.json`, `models.json`, `mcp.json`, `claude-settings.json`, licenses; `.codex/hooks.json` | `docs/<project-slug>/` of each project, and `docs/recipe-index.md` (generated; the kit ships none) |
 | `AGENTS.md` except its last section, `CLAUDE.md`, `GEMINI.md`, `.github/copilot-instructions.md` | the last section of `AGENTS.md`, "Rules of this workspace" |
 | `README.md`, `LICENSE`, `CHANGELOG.md`, `SECURITY.md`, `CONTRIBUTING.md`, `docs/README.md`, `docs/setup/`, `docs/conventions/` except `decisions.md`, `docs/knowledge/workato/` | `docs/conventions/decisions.md` (the workspace's decision log), `docs/knowledge/workspace/` (its own notes) |
@@ -220,7 +220,11 @@ without anything of your workspace: no id, address, host, name, process or date 
 
 4. Read your diff once more for what no check finds: the name of a project, a recipe, a
    connection or an app your workspace uses, a description of how your company works.
-5. Propose the change as [CONTRIBUTING.md](../../CONTRIBUTING.md) describes.
+   The `leak-review` skill has the procedure for such a read.
+5. Propose the change as [CONTRIBUTING.md](../../CONTRIBUTING.md) describes. `make dev` switched
+   the git hooks on in this clone too: in the kit they also read the commit message, the author
+   line and the branch name for workspace data. Check the text of the pull request yourself, with
+   `scripts/check_leaks.py --text <file>`.
 
 Never push a branch of your workspace repository to the kit, and never open a pull request from
 it: its history holds your workspace data.

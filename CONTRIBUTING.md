@@ -33,8 +33,9 @@ make check
 ```
 
 `make check` runs Ruff, mypy, the unit tests, the JSON and registry checks, the generated harness
-files, the Markdown links, the secret patterns and `scripts/check_kit_files.py`. It needs no
-workspace and no network. One test module alone:
+files, the Markdown links, the step numbers in recipe docs, the secret patterns,
+`scripts/check_kit_files.py` and the ignore rules. It needs no workspace and no
+network. One test module alone:
 
 ```bash
 make test TESTS=test_check_links.py
