@@ -189,6 +189,37 @@ scripts/doc_sync.py stamp recipe:<dev_recipe_id>
 - Nothing has changed in Prod yet. Name what a deployment will need there: a new project property
   value, a connection to authorize, a binding to restore.
 
+## Undo a push
+
+Undo when the request asks for it. When your own push turned out wrong, say so and offer the undo.
+An undo is a push of its own: the project check, the stop and the checks above apply to it too.
+
+1. **Look for later edits.** Pull the recipe as `<id>-now.json` and compare it with the
+   `<id>-after.json` of the push you undo. A difference is an edit someone made since: the undo
+   would drop it. Name it and ask before you go on.
+2. **Say what the stop does**, then stop the recipe if it runs (`workato-start-stop`).
+3. **Put the old version back**, one of two ways:
+   - Upload the file from before the push, with `private` and `concurrency` set as section 2 says:
+
+     ```bash
+     wk -p <dev-profile> recipes update <id> tmp/edits/<YYYY-MM-DD>-<topic>/<id>-before.json
+     ```
+
+   - When that file is gone, a person restores the version in the Workato UI: the recipe's
+     Versions tab, the version, "Restore this version" (documented:
+     <https://docs.workato.com/recipes/version-management.html>). The recipe versions
+     (`scripts/wk_api.py dev GET /recipes/<id>/versions`) say who saved which one and when. Not
+     verified: whether a running recipe can be restored, and what happens to its connections.
+     Never upload a file of the Prod copy into Dev: it holds the ids of Prod.
+4. **Verify.** Pull again and compare with `<id>-before.json`; only the re-serializations of
+   section 3 may differ. Check the connections and the job report too, then lint, and compare and
+   stamp the doc (sections 4 and 5).
+5. **Say what stays.** An undo changes the recipe alone. Records that jobs already created or
+   changed, table rows, property values, tags and connections stay as they are, and a trigger does
+   not get back events it missed while the recipe was stopped.
+
+If the change is already in Prod, go on with "Undo a deployment" in `workato-prod-deploy`.
+
 ## Do not
 
 - Do not start a recipe only to produce a test job, and do not repeat a job, unless a person

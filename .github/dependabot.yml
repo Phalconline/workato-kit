@@ -1,0 +1,27 @@
+# Update requests for what the kit pins: the actions of the workflows, by commit, and Ruff and mypy
+# in pyproject.toml. A repository built from the kit gets these requests too. There, close them:
+# the same updates arrive with the next merge of the kit (docs/setup/updating.md).
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+    groups:
+      actions:
+        patterns: ["*"]
+    commit-message:
+      prefix: chore
+  - package-ecosystem: pip
+    directory: /
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+    groups:
+      python-tools:
+        patterns: ["*"]
+    commit-message:
+      prefix: chore

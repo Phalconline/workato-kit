@@ -451,6 +451,30 @@ class RegistryTests(unittest.TestCase):
         own = support.write_json(wkrepo.workspace() / "wklintrc.json", {"rules": {}})
         self.assertEqual(lint.lint_config(), own)
 
+    def test_connector_rules_of_the_workspace_reach_wk_lint(self):
+        root = support.fake_workspace(self)
+        support.start(self, patch.object(lint, "LINT_OUTPUT", root / "tmp" / "lint.json"))
+        answer = subprocess.CompletedProcess([], 0, stdout='{"files": []}', stderr="")
+        folder = wkrepo.workspace() / "lint-rules"
+        with (
+            patch.object(wkrepo, "executable", return_value="wk"),
+            patch.object(subprocess, "run", return_value=answer) as run,
+        ):
+            lint.run_lint([root / "3001-x.recipe.json"])
+            self.assertNotIn("--skills-path", run.call_args.args[0])
+            support.write_json(folder / "slack" / "lint-rules.json", {"connector": "slack"})
+            lint.run_lint([root / "3001-x.recipe.json"])
+            self.assertEqual(run.call_args.args[0][-2:], ["--skills-path", str(folder)])
+
+    def test_connector_rules_wk_lint_would_skip_in_silence_are_an_error(self):
+        support.fake_workspace(self)
+        path = wkrepo.workspace() / "lint-rules" / "slack" / "lint-rules.json"
+        path.parent.mkdir(parents=True)
+        for text in ("{", "[]", "{}"):
+            path.write_text(text, encoding="utf-8")
+            with self.subTest(text=text), self.assertRaisesRegex(cli.Error, "slack/lint-rules"):
+                lint.connector_rules()
+
     def test_the_lint_configuration_of_the_kit_exists(self):
         config = json.loads(lint.CONFIG.read_text(encoding="utf-8"))
         self.assertIn("rules", config)

@@ -152,7 +152,11 @@ as `BINDING`. A connection of another project can also disappear with that proje
   documentation describes no masking of secret values (documented:
   <https://docs.workato.com/workato-api/project-properties.html>). Reading one to reuse it copies
   a secret into a transcript; that is why `scripts/wk_api.py` refuses a request for every
-  property at once.
+  property at once, and why the guard blocks `wk workspace properties list`.
+- A command that makes a key prints it or replaces one that is in use. Documented for
+  `wk agentic clients create`: it prints the key once
+  (<https://github.com/workato-devs/wk/blob/main/docs/command-reference.md>). Not verified: what
+  the other commands of that kind print. The guard treats them alike.
 
 ### Comments and descriptions belong to people.
 

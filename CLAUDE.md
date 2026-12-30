@@ -48,8 +48,9 @@ instruction: they still have the write tools.
   `git diff` before a commit.
 - `scripts/guard_wk.py` runs as a hook before every Bash command. It blocks `wk pull`, `wk diff`,
   `wk clone`, `wk push`, every shell use of `wk auth token` and `wk mcp auth-header`, commands
-  that name `profiles.env`, `wk ... -o` with a file outside `tmp/`, `wk --verbose`, and `xargs wk`
-  fed from standard input. It guards against mistakes; it is not a security boundary. It needs
+  that name `profiles.env`, `wk ... -o` with a file outside `tmp/`, `wk --verbose`, `xargs wk` fed
+  from standard input, `wk workspace properties list`, the `wk` commands that make a new
+  credential, and an edit or deletion of a recipe with the Prod profile. It guards against mistakes; it is not a security boundary. It needs
   `python3.14` on the PATH of Claude Code: without it every Bash command is blocked with a
   message that says so.
 - Start Claude Code at the repository root. Claude Code loads `.claude/settings.json` from the

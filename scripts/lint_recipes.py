@@ -12,6 +12,10 @@ house checks run on the same files. The lint configuration is scripts/wklintrc.j
 workspace's own wklintrc.json when its folder has one. The raw lint output is kept in
 tmp/wk/lint.json.
 
+When the workspace folder has a lint-rules/ folder, `wk lint` also checks the action and trigger
+names of the connectors its lint-rules.json files describe (ACTION_NAME_VALID, a warning by
+default). Any other connector is not checked. docs/setup/workato.md says where to get such files.
+
 What is reported:
 - Lint findings that survive triage. Three lint rules misread platform-standard pills, so their
   known false positives are dropped here instead of switching the rule off: DP_LINE_RESOLVES
@@ -66,6 +70,8 @@ from lib.wkrepo import Json
 
 ROOT = wkrepo.ROOT
 CONFIG = ROOT / "scripts" / "wklintrc.json"
+CONNECTOR_RULES = "lint-rules"  # a folder of the workspace
+CONNECTOR_RULES_FILE = "lint-rules.json"  # the name `wk lint` looks for
 LINT_OUTPUT = ROOT / "tmp" / "wk" / "lint.json"
 SHOWN_ERROR_LENGTH = 300
 
@@ -502,6 +508,24 @@ def lint_config() -> Path:
     return own if own.is_file() else CONFIG
 
 
+def connector_rules() -> Path | None:
+    """Return the workspace's folder of connector rules for `wk lint`; None when it has none.
+
+    `wk lint` skips a file it cannot read without a word, so each one is checked here.
+    """
+    folder = wkrepo.workspace() / CONNECTOR_RULES
+    files = sorted(folder.rglob(CONNECTOR_RULES_FILE))
+    for path in files:
+        name = path.relative_to(folder)
+        try:
+            rules = json.loads(path.read_text(encoding="utf-8"))
+        except OSError, ValueError:
+            raise cli.Error(f"{CONNECTOR_RULES}/{name} is not a readable JSON file") from None
+        if not isinstance(rules, dict) or not rules.get("connector"):
+            raise cli.Error(f"{CONNECTOR_RULES}/{name} names no `connector`")
+    return folder if files else None
+
+
 def dev_index(slug: str) -> Json | None:
     """Return index.json of the Dev copy of a project; None when there is no copy yet."""
     path = wkrepo.snapshot_dir("dev", slug) / "index.json"
@@ -564,6 +588,9 @@ def run_lint(paths: list[Path]) -> dict[int, list[Json]]:
     """Run `wk lint` on the files and return its diagnostics by recipe id."""
     command = [wkrepo.executable("wk"), "lint", *(str(path) for path in paths)]
     command += ["--json", "--config-path", str(lint_config())]
+    rules = connector_rules()
+    if rules is not None:
+        command += ["--skills-path", str(rules)]
     # wk lint exits 1 when it finds anything; the triage decides what counts.
     done = subprocess.run(command, capture_output=True, text=True, check=False)
     try:

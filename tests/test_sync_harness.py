@@ -355,6 +355,21 @@ class SyncTests(unittest.TestCase):
             "skill named unlike its folder": lambda repo: add_skill(
                 repo, frontmatter="name: other\ndescription: x"
             ),
+            "skill with a description that is too long": lambda repo: add_skill(
+                repo, frontmatter=f"name: example\ndescription: {'x' * 1025}"
+            ),
+            "skill with a folded description that is too long": lambda repo: add_skill(
+                repo, frontmatter="name: example\ndescription: >\n" + "  word word\n" * 110
+            ),
+            "skill with an empty description": lambda repo: add_skill(
+                repo, frontmatter="name: example\ndescription:\nlicense: MIT"
+            ),
+            "skill name with two dashes in a row": lambda repo: add_skill(
+                repo, "ex--ample", "name: ex--ample\ndescription: x"
+            ),
+            "skill name that is too long": lambda repo: add_skill(
+                repo, "x" * 65, f"name: {'x' * 65}\ndescription: x"
+            ),
             "skill folder without its SKILL.md": lambda repo: (
                 repo / ".agents/skills/example"
             ).mkdir(),

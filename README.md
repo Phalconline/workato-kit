@@ -36,7 +36,7 @@ permissions and a guard hook:
 | Docs that stay true | one doc per recipe from a template, and an index of them. `scripts/doc_sync.py` records when each doc was last compared with Workato and lists the ones that are stale |
 | Conventions for recipes | what a recipe shows in its [Jobs view](docs/conventions/job-view.md), which steps get [data masking](docs/conventions/data-masking.md), and how the [code of a JavaScript step](docs/conventions/javascript.md) is written. The lint warns about an unmasked credential, and checks the Jobs view where a project switches that on |
 | Platform notes | [how Workato behaves](docs/knowledge/README.md) where it surprises: the recipe builder, error handling, queueing, tags |
-| Tooling | twenty-two Python scripts on the standard library only: setup, reads from Workato, lint, generators and offline checks. None changes Workato unless its help says so |
+| Tooling | twenty-three Python scripts on the standard library only: setup, reads from Workato, lint, generators and offline checks. None changes Workato unless its help says so |
 | Guardrails | for Claude Code: an allow list of commands that only read Workato, a deny list for the package and token commands of `wk` and for the credential files, and a hook that blocks the `wk` commands the rules forbid. For every harness and every person: git hooks that read each commit, its message and each push for secrets, and the kit's own files for workspace data, before anything leaves the machine |
 | One source for six harnesses | Claude Code, Codex, Cursor, Gemini CLI, Antigravity CLI and GitHub Copilot get their rules, MCP servers and skills from one source, and Claude Code and Codex also their subagent roles (only Claude Code was tested) |
 | Offline checks | `make check`: lint, format, types, unit tests, JSON and registry, generated harness files, links, step numbers in recipe docs, secret patterns and a check that the kit's own files hold no workspace data. After a one-time `make dev` it needs no account and no network |
@@ -190,8 +190,9 @@ and can conflict; [docs/setup/updating.md](docs/setup/updating.md) says what to 
 - `scripts/guard_wk.py` runs as a hook in Claude Code, and is configured for Codex (not
   verified). It blocks the package commands
   of `wk` (`pull`, `diff`, `clone`, `push`), every shell use of the token, commands that name the
-  token file `profiles.env`, a `wk` output file outside `tmp/`, `wk --verbose`, and `xargs wk`
-  fed from standard input. It is a guard against mistakes, not a security boundary. See
+  token file `profiles.env`, a `wk` output file outside `tmp/`, `wk --verbose`, `xargs wk` fed
+  from standard input, the listing of all property values, the commands that make a new credential,
+  and an edit or deletion of a recipe with the Prod profile. It is a guard against mistakes, not a security boundary. See
   [SECURITY.md](SECURITY.md).
 
 ## Not affiliated with Workato

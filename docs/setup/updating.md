@@ -67,6 +67,13 @@ git push
 Never push to the kit: its push URL is set to `no-push`. Never use `git push --mirror` for an
 update; it overwrites every branch of the target.
 
+### Update requests from Dependabot
+
+`.github/dependabot.yml` belongs to the kit and asks GitHub for a monthly pull request when a
+pinned action, Ruff or mypy has a new version. It works in your repository too. Close such a pull
+request there: the kit updates the same lines, and merging both can conflict. A security update
+that cannot wait is the exception.
+
 ### When the update changes the workspace template
 
 `scripts/init_workspace.py` copied `workato/workspace-template/` into your workspace folder once.

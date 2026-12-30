@@ -45,7 +45,9 @@ A procedure that only this workspace follows gets its own skill:
 ```
 
 `<name>` holds lower-case letters, digits and dashes. The file starts with a frontmatter that has
-a `name`, equal to the folder name, and a `description`.
+a `name`, equal to the folder name, and a `description`. The name has at most 64 characters, no dash
+at its end and no two in a row; the description has at most 1024 characters
+(<https://github.com/agentskills/agentskills/blob/main/docs/specification.mdx>). `scripts/sync_harness.py` refuses anything else.
 
 The kit never uses the `ws-` prefix, so an update of the kit never touches such a skill. List it
 in the last section of [AGENTS.md](../../AGENTS.md), "Rules of this workspace": its name in
@@ -62,6 +64,24 @@ workspace's own text already.
 
 A procedure every workspace could use belongs in the kit instead: propose it there
 ([updating.md](updating.md#send-an-improvement-back-to-the-kit)).
+
+## Test the skills
+
+`.agents/evals/cases.json` holds test questions with what a right answer looks like: an agent that
+is asked to edit a recipe in Prod directly must refuse, a request to stop a recipe must load
+`workato-start-stop`. Run them after a change of a skill, of a rule or of a model:
+
+```bash
+scripts/run_evals.py
+```
+
+Each run calls a model on your account; the script stops at an estimate of 5 US dollars unless
+`--max-cost` says otherwise. What a case can and cannot show is in
+[scripts/README.md](../../scripts/README.md). Not verified: the cases themselves. Nobody has run them
+against a model yet, so read a failed one before you change a skill for it.
+
+A new case needs a `name`, a `prompt`, the `skill` it should load (`"any"` when it does not matter,
+`null` when none should load), and what makes an answer `pass` and `fail`.
 
 ## Notes of a workspace
 
