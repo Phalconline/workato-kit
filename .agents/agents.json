@@ -14,7 +14,24 @@
       "skills": [
         "workato-job-history"
       ],
-      "color": "green"
+      "color": "green",
+      "read_only": true,
+      "tools": [
+        "Read",
+        "Grep",
+        "Glob",
+        "Bash",
+        "Skill",
+        "Write",
+        "WebFetch",
+        "mcp__workato-airo-mcp-server__docs_get",
+        "mcp__workato-airo-mcp-server__recipe_get",
+        "mcp__workato-airo-mcp-server__recipe_list",
+        "mcp__workato-airo-mcp-server__folder_list",
+        "mcp__workato-airo-mcp-server__project_list",
+        "mcp__workato-airo-mcp-server__job_list",
+        "mcp__workato-airo-mcp-server__job_get"
+      ]
     },
     "recipe-reviewer": {
       "description": "Independent, read-only review of a recipe or a chain of recipes that was built or changed in Dev, before its deployment is asked for. Use after a new recipe, a rebuilt one or a change of logic, when recipes are to be reviewed one by one, and whenever a second read that is not anchored on the builder's own is wanted. Give it the recipe ids and what the recipe is meant to do, not your conclusion about it. It never writes to Workato. Not for design questions (use architect) and not for failed jobs (use log-analyst).",
@@ -23,7 +40,22 @@
         "recipe-review",
         "workato-recipe-json"
       ],
-      "color": "red"
+      "color": "red",
+      "read_only": true,
+      "tools": [
+        "Read",
+        "Grep",
+        "Glob",
+        "Bash",
+        "Skill",
+        "Write",
+        "mcp__workato-airo-mcp-server__docs_get",
+        "mcp__workato-airo-mcp-server__recipe_get",
+        "mcp__workato-airo-mcp-server__recipe_list",
+        "mcp__workato-airo-mcp-server__folder_list",
+        "mcp__workato-airo-mcp-server__project_list",
+        "mcp__workato-airo-mcp-server__data_table_get"
+      ]
     },
     "task-worker": {
       "description": "A well-scoped sub-task with a clear definition of done. Use to delegate one bounded piece of a larger job - write or update a recipe doc, edit a script, rebuild the index, check links, compare two files, or update a ticket or a wiki page when the workspace uses Atlassian. Not for Workato writes (those are made in the main conversation) and not for open design questions (use architect).",
@@ -34,12 +66,27 @@
       "color": "blue"
     },
     "workato-operator": {
-      "description": "Read-only Workato operations in this repository. Use for mechanical work that follows a written procedure - pulling recipe JSON, refreshing the Prod or Dev copy, running the lint and the Dev/Prod comparison, reading recipes, connections, tags and job lists. It never writes to Workato: edits, starts, stops, tags and deployments are made in the main conversation. Give it one recipe or one operation per call. Not for design decisions or open-ended investigation.",
+      "description": "Read-only Workato operations in this repository. Use for mechanical work that follows a written procedure - pulling recipe JSON, refreshing the Prod or Dev copy, running the lint and the Dev/Prod comparison, reading recipes, connections and tags. It never writes to Workato: edits, starts, stops, tags and deployments are made in the main conversation. Give it one recipe or one operation per call. Not for jobs and logs (use log-analyst), not for design decisions or open-ended investigation.",
       "instructions_file": ".agents/roles/workato-operator.md",
       "skills": [
         "workato-recipe-json"
       ],
-      "color": "orange"
+      "color": "orange",
+      "read_only": true,
+      "tools": [
+        "Read",
+        "Grep",
+        "Glob",
+        "Bash",
+        "Skill",
+        "mcp__workato-airo-mcp-server__docs_get",
+        "mcp__workato-airo-mcp-server__recipe_get",
+        "mcp__workato-airo-mcp-server__recipe_list",
+        "mcp__workato-airo-mcp-server__folder_list",
+        "mcp__workato-airo-mcp-server__project_list",
+        "mcp__workato-airo-mcp-server__project_privilege_get",
+        "mcp__workato-airo-mcp-server__recipe_builder_list_connections"
+      ]
     },
     "leak-reviewer": {
       "description": "Independent, read-only read of a change for leaks before it leaves this machine: a secret, personal data or workspace data that a script cannot see. Use before a push or a pull request to a public repository, and when a change carries text taken from jobs, error texts, tickets or chats. Give it the files that hold what leaves, not your opinion of them. It never commits, pushes or edits. Not for the logic of a recipe (use recipe-reviewer).",
@@ -47,7 +94,16 @@
       "skills": [
         "leak-review"
       ],
-      "color": "yellow"
+      "color": "yellow",
+      "read_only": true,
+      "tools": [
+        "Read",
+        "Grep",
+        "Glob",
+        "Bash",
+        "Skill",
+        "Write"
+      ]
     }
   }
 }

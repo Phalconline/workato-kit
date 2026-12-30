@@ -131,8 +131,25 @@ A subagent role is described once: its metadata in `.agents/agents.json`, its pr
 | `leak-reviewer` | an independent read of a change for leaks before it leaves the machine |
 
 No role writes to Workato: writes are made in the main conversation, one recipe at a time (rule
-**One writer** in [AGENTS.md](../../AGENTS.md)). A subagent still has the write tools; the rule
-is an instruction in each role, not a tool restriction.
+**One writer** in [AGENTS.md](../../AGENTS.md)). In Claude Code four roles are also held to it
+by their files: `workato-operator`, `log-analyst`, `recipe-reviewer` and `leak-reviewer`. Two keys
+in `.agents/agents.json` do that:
+
+- `tools` lists every tool the role gets. No write tool of the Workato MCP server is on a list.
+  A workspace's optional MCP servers are not on it either.
+- `read_only` adds a hook that runs `scripts/guard_wk.py --read-only` before each shell command of
+  the role. It blocks every `wk` command that is not a known read, and `scripts/wk_api.py --write`.
+
+This guards against mistakes and is not a security boundary: the limits of the guard are in
+[harnesses.md](harnesses.md#what-each-harness-reads). Documented
+(<https://code.claude.com/docs/en/sub-agents>): the hook of a project's subagent runs only after
+you accepted the trust dialog for this folder; trust in a parent folder and a `claude -p` session
+do not count. Until then the role runs without that hook, with the tool list and the ordinary
+guard. Observed: a session started as `workato-operator` gets the single MCP tools its list names
+and none of the server's other tools. A session that was already running keeps the roles it loaded
+at its start. Not verified: the hook of a role in a trusted folder.
+
+For `architect` and `task-worker`, and for every role in Codex, the rule is an instruction only.
 
 There is no role of the workspace's own: `.agents/agents.json` is one file of the kit, and a
 role added there would conflict with the next update. A workspace changes only the models of the
@@ -152,11 +169,37 @@ touching the kit's file:
 }
 ```
 
-The kit's defaults give the two roles that follow a written procedure (`workato-operator`,
-`task-worker`) a smaller model in Claude Code (`sonnet`, effort `medium`), and the four roles
-that reason (`architect`, `log-analyst`, `recipe-reviewer`, `leak-reviewer`) the session's model
-with effort `high`. For Codex every role
-runs on the session's model, with the same efforts.
+The kit's defaults for Claude Code:
+
+| Role | Model | Effort | Why |
+|---|---|---|---|
+| `workato-operator` | `haiku` | `medium` | it runs fixed scripts and reports what they print |
+| `log-analyst` | `sonnet` | `high` | it reads a lot; a cause it is not sure of goes to `architect` |
+| `task-worker` | `sonnet` | `medium` | bounded work, but it edits scripts and recipe docs |
+| `architect` | the session's | `high` | open-ended work: it follows the model you chose |
+| `recipe-reviewer` | `opus` | `high` | the last independent read before a deployment |
+| `leak-reviewer` | `opus` | `high` | a public push has no undo |
+
+The two reviewers name their model so that a session on a smaller one does not weaken them. Do
+not give them a smaller model. For Codex every role runs on the session's model, with the same
+efforts.
+
+`haiku`, `sonnet` and `opus` are aliases. Documented
+(<https://code.claude.com/docs/en/model-config>): what an alias means depends on where Claude Code
+gets its models. Through a cloud provider such as Amazon Bedrock, `haiku` can be an older version
+with a smaller context window and no effort levels. Such a workspace keeps `workato-operator` on
+`sonnet`:
+
+```json
+{
+  "models": {
+    "claude": {"workato-operator": {"model": "sonnet"}}
+  }
+}
+```
+
+Not verified: the kit's author has not compared the roles on different models. Before you rely on
+`workato-operator`, give it a few reads whose answers you know.
 
 The workspace's values win, key by key; a role or a provider it does not name keeps the
 defaults. Run `scripts/sync_harness.py` afterwards. Allowed efforts:

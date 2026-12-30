@@ -1,7 +1,7 @@
 #!/usr/bin/env python3.14
 """Shell-command guard: block the uses of `wk` and of its token file that the rules forbid.
 
-    <hook JSON on stdin> | scripts/guard_wk.py
+    <hook JSON on stdin> | scripts/guard_wk.py [--read-only]
 
 1. `wk pull`, `wk diff`, `wk clone`, in any flag order and with any profile: each run creates a
    new export manifest in the Workato workspace and never deletes it. Use `scripts/sync_recipes.py`
@@ -21,6 +21,10 @@
    the shell would expand is refused.
 5. `wk --verbose`: a debug log may show the request headers, and with them the token.
 6. `xargs wk` with fewer than two subcommand words: the rest would come from standard input.
+7. With `--read-only`, also every `wk` command that is not on the short list of reads in
+   READ_COMMANDS, and `scripts/wk_api.py` with `--write`. The subagent roles that only read run
+   the guard this way, so a command nobody thought of is blocked, not let through. The words of
+   the command and a job's recipe id come before its flags: `wk recipes jobs 3001 --limit 20`.
 
 `wk` is recognized as a word anywhere in a simple command, so wrappers (`xargs wk`, `env -u X wk`,
 `time -p wk`), `else`, `{` and environment prefixes are covered. The price: unquoted prose such as
@@ -66,6 +70,34 @@ MAX_DEPTH = 20
 EXPORT_COMMANDS = (("pull",), ("diff",), ("clone",))
 IMPORT_COMMANDS = (("push",),)
 TOKEN_COMMANDS = (("auth", "token"), ("mcp", "auth-header"))
+NUMBER = "<id>"  # stands for a literal number in READ_COMMANDS
+# All that `wk` may run with --read-only. `recipes jobs` alone is not enough: `retry` is below it.
+READ_COMMANDS = frozenset(
+    {
+        ("auth", "list"),
+        ("auth", "status"),
+        ("connections", "get"),
+        ("connections", "list"),
+        ("folders", "list"),
+        ("lint",),
+        ("plugins", "list"),
+        ("recipes", "export"),
+        ("recipes", "get"),
+        ("recipes", "jobs", NUMBER),
+        ("recipes", "jobs", "get"),
+        ("recipes", "list"),
+        ("recipes", "pull"),
+        ("recipes", "validate"),
+        ("version",),
+        ("workspace", "audit-log"),
+        ("workspace", "info"),
+    }
+)
+HELP_FLAGS = frozenset({"-h", "--help"})
+API_SCRIPT = "wk_api.py"
+API_WRITE_FLAG = "--write"
+# Programs whose arguments are text or file names: `grep wk README.md` runs no wk.
+TEXT_PROGRAMS = frozenset({"cat", "echo", "grep", "ls", "rg", "which"})
 # The flags of wk itself, as `wk --help` of wk 1.1.0 lists them: the ones that take a value, and
 # the switches. Every other flag belongs to a subcommand; `may_run` says how it is read.
 FLAGS_WITH_VALUE = frozenset({"-p", "--profile", "--store-type", "--timeout"})
@@ -127,6 +159,12 @@ WHY_OUTPUT = (
     f"`wk ... -o <file>` may write only under {OUTPUT_FOLDER} (the working cache), for example "
     f"-o {OUTPUT_FOLDER}edits/<file>: a wk read runs without asking, so it must not be able to "
     f"overwrite another file. Write to {OUTPUT_FOLDER} and copy the file from there."
+)
+WHY_WRITE = (
+    "This subagent only reads Workato, and `{}` is not on its list of read commands "
+    "(READ_COMMANDS in scripts/guard_wk.py). Put the words of the command and the recipe id "
+    "before the flags. If it is a write, do not look for another way: name it in your report, "
+    "and the main conversation makes it (rule One writer of AGENTS.md)."
 )
 TOKEN_FILE = "profiles.env"  # noqa: S105 - a file name, not a password
 # Programs that may name the token file: they show that it exists, never what it holds.
@@ -438,6 +476,41 @@ def forbidden_wk(command: list[str], index: int) -> str | None:
     return next((reason for failed, reason in checks if failed), None)
 
 
+def only_reads(tokens: list[str]) -> bool:
+    """Tell whether a wk call is on the list of reads; False when the guard cannot be sure."""
+    if HELP_FLAGS.intersection(tokens):
+        return True
+    spoken: list[str] = []
+    rest_of_call = iter(tokens)
+    for token in rest_of_call:
+        if token in FLAGS_WITH_VALUE:
+            next(rest_of_call, None)
+        elif token in SWITCHES or token.split("=")[0] in FLAGS_WITH_VALUE:
+            continue
+        elif token.startswith("-"):
+            return False  # a flag of a subcommand: the next word could be its value or a command
+        else:
+            spoken.append(NUMBER if token.isdecimal() else token)
+            if tuple(spoken) in READ_COMMANDS:
+                return True
+    return not spoken  # wk alone prints its help
+
+
+def workato_write(command: list[str], index: int) -> str | None:
+    """Return why the word at `index` starts a call a read-only role may not make, or None."""
+    program = command[index].rsplit("/", 1)[-1]
+    arguments = command[index + 1 :]
+    if program == API_SCRIPT and API_WRITE_FLAG in arguments:
+        return WHY_WRITE.format(f"{API_SCRIPT} {API_WRITE_FLAG}")
+    if program != "wk" or command[0].rsplit("/", 1)[-1] in TEXT_PROGRAMS:
+        return None
+    # A path that ends in /wk is a folder (`find tmp/wk`) unless it is what the command runs.
+    runs = command[index] == "wk" or is_program(command, index)
+    if not runs or only_reads(arguments):
+        return None
+    return WHY_WRITE.format(" ".join(["wk", *arguments]))
+
+
 def names_token_file(word: str) -> bool:
     """Tell whether a shell word is the token file, as a path or as a glob that matches it."""
     folder, _, name = word.rpartition("/")
@@ -486,10 +559,10 @@ def handed_on(commands: list[list[str]]) -> str | None:
     )
 
 
-def simple_reason(raw: list[str], depth: int) -> str | None:
+def simple_reason(raw: list[str], depth: int, *, read_only: bool) -> str | None:
     """Return why one simple command is blocked, or None."""
     for line in split_string(raw):
-        reason = verdict(line, depth + 1)
+        reason = verdict(line, depth + 1, read_only=read_only)
         if reason:
             return reason
     simple = without_prefix(raw)
@@ -498,12 +571,14 @@ def simple_reason(raw: list[str], depth: int) -> str | None:
         if reason:
             break
         nested = shell_program(simple, index)
-        reason = verdict(nested, depth + 1) if nested is not None else None
+        reason = verdict(nested, depth + 1, read_only=read_only) if nested is not None else None
         reason = reason or forbidden_wk(simple, index)
+        if read_only:
+            reason = reason or workato_write(simple, index)
     return reason
 
 
-def verdict(command: str, depth: int = 0) -> str | None:
+def verdict(command: str, depth: int = 0, *, read_only: bool = False) -> str | None:
     """Return why a shell command is blocked, or None when it may run."""
     if depth > MAX_DEPTH:
         return "Shell nesting is too deep for the wk guard; simplify the command."
@@ -515,14 +590,14 @@ def verdict(command: str, depth: int = 0) -> str | None:
     for body in expanded:
         programs.extend(substitutions(body, heredoc=True))
     for program in programs:
-        reason = verdict(program, depth + 1)
+        reason = verdict(program, depth + 1, read_only=read_only)
         if reason:
             return reason
     try:
         commands = simple_commands(command)
     except ValueError:
         return "Cannot parse shell quoting; simplify the command for the wk guard."
-    reasons = (simple_reason(raw, depth) for raw in commands)
+    reasons = (simple_reason(raw, depth, read_only=read_only) for raw in commands)
     return handed_on(commands) or next((reason for reason in reasons if reason), None)
 
 
@@ -533,7 +608,10 @@ def main(argv: list[str] | None = None) -> int:
         formatter_class=argparse.RawDescriptionHelpFormatter,
         allow_abbrev=False,
     )
-    parser.parse_args(argv)
+    parser.add_argument(
+        "--read-only", action="store_true", help="let wk run only the commands that read Workato"
+    )
+    args = parser.parse_args(argv)
     try:
         payload = json.load(sys.stdin)
         if payload.get("tool_name", "Bash") != "Bash":
@@ -552,7 +630,7 @@ def main(argv: list[str] | None = None) -> int:
         if not any(names_token_file(word) for word in candidates):
             return ALLOW
     try:
-        reason = verdict(command)
+        reason = verdict(command, read_only=args.read_only)
     except Exception as error:  # noqa: BLE001 - a guard bug must not wave a wk command through
         reason = f"The wk guard failed on this command ({type(error).__name__}); simplify it."
     if reason:

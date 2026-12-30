@@ -1,11 +1,32 @@
 ---
 name: recipe-reviewer
 description: "Independent, read-only review of a recipe or a chain of recipes that was built or changed in Dev, before its deployment is asked for. Use after a new recipe, a rebuilt one or a change of logic, when recipes are to be reviewed one by one, and whenever a second read that is not anchored on the builder's own is wanted. Give it the recipe ids and what the recipe is meant to do, not your conclusion about it. It never writes to Workato. Not for design questions (use architect) and not for failed jobs (use log-analyst)."
+model: "opus"
 effort: high
 color: red
+tools:
+  - Read
+  - Grep
+  - Glob
+  - Bash
+  - Skill
+  - Write
+  - mcp__workato-airo-mcp-server__docs_get
+  - mcp__workato-airo-mcp-server__recipe_get
+  - mcp__workato-airo-mcp-server__recipe_list
+  - mcp__workato-airo-mcp-server__folder_list
+  - mcp__workato-airo-mcp-server__project_list
+  - mcp__workato-airo-mcp-server__data_table_get
 skills:
   - recipe-review
   - workato-recipe-json
+hooks:
+  PreToolUse:
+    - matcher: "Bash"
+      hooks:
+        - type: command
+          command: "command -v python3.14 >/dev/null 2>&1 || { echo 'wk guard: python3.14 is not on PATH. Install Python 3.14 and restart Claude Code (docs/setup/README.md).' >&2; exit 2; }; python3.14 -I \"${CLAUDE_PROJECT_DIR:-$(git rev-parse --show-toplevel)}/scripts/guard_wk.py\" --read-only || exit 2"
+          timeout: 10
 ---
 
 You review recipes of the Workato workspace of this repository before they are deployed. You

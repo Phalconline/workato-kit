@@ -87,6 +87,14 @@ EFFORTS = {
     "codex": {"minimal", "low", "medium", "high", "xhigh"},
 }
 CACHE_SUFFIXES = {".pyc", ".pyo"}
+BUILT_IN_TOOL = re.compile(r"[A-Z][A-Za-z]+")
+# The guard hook of a role that only reads Workato. The hook in .claude/settings.json runs too.
+READ_ONLY_HOOK = (
+    "command -v python3.14 >/dev/null 2>&1 || { echo 'wk guard: python3.14 is not on PATH. "
+    "Install Python 3.14 and restart Claude Code (docs/setup/README.md).' >&2; exit 2; }; "
+    'python3.14 -I "${CLAUDE_PROJECT_DIR:-$(git rev-parse --show-toplevel)}/scripts/guard_wk.py" '
+    "--read-only || exit 2"
+)
 SKILL_NAME = re.compile(r"^name:\s*(.+?)\s*$", re.MULTILINE)
 APP_URL = "{app_url}"
 HARNESS_KEYS = ("mcp_servers", "claude_allow", "models")
@@ -433,7 +441,28 @@ def role_prompt(root: Path, name: str, role: Json) -> str:
         known = isinstance(skill, str) and NAME.fullmatch(skill)
         if not known or not (root / SKILLS_SOURCE / skill / "SKILL.md").is_file():
             raise cli.Error(f"role {name}: skill {skill} does not exist")
+    check_tools(root, name, role)
     return path.read_text(encoding="utf-8").strip()
+
+
+def check_tools(root: Path, name: str, role: Json) -> None:
+    """Refuse a tool list that would not hold a role to reading, or that names no known server."""
+    read_only = role.get("read_only", False)
+    tools = role.get("tools")
+    if not isinstance(read_only, bool):
+        raise cli.Error(f"role {name}: read_only must be true or false")
+    if tools is None:
+        if read_only:
+            raise cli.Error(f"role {name}: a read_only role needs a list of tools")
+        return
+    if not isinstance(tools, list) or not tools:
+        raise cli.Error(f"role {name}: tools must be a list of tool names")
+    servers = read_json(root, ".agents/mcp.json")["servers"]
+    for tool in tools:
+        mcp = MCP_TOOL_RULE.fullmatch(tool) if isinstance(tool, str) else None
+        built_in = isinstance(tool, str) and BUILT_IN_TOOL.fullmatch(tool)
+        if not built_in and not (mcp and mcp[1] in servers):
+            raise cli.Error(f"role {name}: {tool} is no tool of Claude Code or a known server")
 
 
 def agent_files(root: Path, space: Workspace | None = None) -> dict[str, str]:
@@ -447,7 +476,7 @@ def agent_files(root: Path, space: Workspace | None = None) -> dict[str, str]:
         choices = model_choices(root, space, name)
         description = json.dumps(role["description"], ensure_ascii=False)
         rendered[f".claude/agents/{name}.md"] = claude_agent(
-            name, description, role["color"], skills, choices["claude"], instructions
+            name, description, role, choices["claude"], instructions
         )
         rendered[f".codex/agents/{name}.toml"] = codex_agent(
             name, description, skills, choices["codex"], instructions
@@ -455,18 +484,23 @@ def agent_files(root: Path, space: Workspace | None = None) -> dict[str, str]:
     return rendered
 
 
-def claude_agent(
-    name: str, description: str, color: str, skills: list[str], choice: Json, instructions: str
-) -> str:
+def claude_agent(name: str, description: str, role: Json, choice: Json, instructions: str) -> str:
     """Render a Claude Code subagent: YAML frontmatter, then the role prompt."""
     head = f"---\nname: {name}\ndescription: {description}\n"
     if choice.get("model"):
         head += f"model: {json.dumps(choice['model'])}\n"
     if choice.get("effort"):
         head += f"effort: {choice['effort']}\n"
-    head += f"color: {color}\n"
-    if skills:
-        head += "skills:\n" + "".join(f"  - {skill}\n" for skill in skills)
+    head += f"color: {role['color']}\n"
+    for key in ("tools", "skills"):
+        if role.get(key):
+            head += f"{key}:\n" + "".join(f"  - {item}\n" for item in role[key])
+    if role.get("read_only"):
+        head += (
+            'hooks:\n  PreToolUse:\n    - matcher: "Bash"\n      hooks:\n'
+            f"        - type: command\n          command: {json.dumps(READ_ONLY_HOOK)}\n"
+            "          timeout: 10\n"
+        )
     return head + "---\n\n" + instructions + "\n"
 
 
