@@ -169,7 +169,55 @@ BLOCKED_STDIN = [
     "printf 'auth token' | xargs /opt/homebrew/bin/wk",
     "echo 'pull 1' | xargs wk --folder 5 recipes",
 ]
+BLOCKED_PROPERTIES = [
+    "wk workspace properties list",
+    "wk -p acme-dev workspace properties list -j",
+    "wk workspace properties --project 1001 list",
+    "echo $(wk workspace properties list)",
+]
+BLOCKED_CREDENTIALS = [
+    "wk api clients keys create 1",
+    "wk api client key refresh 1",
+    "wk -p acme-dev api clients keys refresh 1 | tail -1",
+    "wk agentic clients create --name x",
+    "wk agentic clients regenerate 1",
+    "wk mcp servers token-renew 1",
+    "bash -c 'wk mcp server token-renew 1'",
+]
+BLOCKED_OWNER = [
+    "wk mcp connect airo --auth token",
+    "wk mcp connect airo --client codex --auth=token",
+    "wk mcp --auth token connect airo",
+]
+BLOCKED_PROD_EDITS = [
+    "wk -p acme-prod recipes update 4001 tmp/x.json",
+    "wk recipes update 4001 tmp/x.json --profile acme-prod",
+    "wk --profile=acme-prod recipe delete 4001",
+    "wk -pacme-prod recipes delete 4001",
+    "echo 4001 | xargs wk -p acme-prod recipes delete",
+    "wk -p $WK_PROFILE_PROD recipes update 4001 tmp/x.json",
+    'wk -p "${WK_PROFILE_PROD:-acme-prod}" recipes delete 4001',
+    "scripts/wk_api.py prod PUT /recipes/4001 --write --json-file tmp/x.json",
+    "python3.14 scripts/wk_api.py prod delete /api/recipes/4001 --write",
+    "./scripts/wk_api.py --write prod PATCH /recipes/4001",
+]
 ALLOWED = [
+    "wk -p acme-dev recipes update 3001 tmp/x.json",
+    "wk -p acme-dev recipes delete 3001",
+    "wk -p acme-prod recipes get 4001 -j",
+    "wk -p acme-prod recipes start 4001",
+    "wk -p acme-prod recipes list --status update",
+    "scripts/wk_api.py dev PUT /recipes/3001 --write --json-file tmp/x.json",
+    "scripts/wk_api.py prod GET /recipes/4001",
+    "scripts/wk_api.py prod PUT /recipes/4001/start --write",
+    "scripts/wk_api.py prod POST /properties --write --json '{}'",
+    "cat scripts/wk_api.py",
+    "wk mcp connect airo --client codex --print",
+    "wk mcp connect airo --auth oauth",
+    "wk api clients list",
+    "wk agentic clients list",
+    "wk mcp servers list",
+    "wk workspace info",
     "ls -la profiles.env",
     "git check-ignore -v profiles.env",
     "test -f profiles.env && echo yes",
@@ -233,9 +281,9 @@ ALLOWED = [
 ]
 
 
-def payload(command):
+def payload(command, tool="Bash"):
     """Return the hook JSON a harness sends for one shell command."""
-    return json.dumps({"tool_name": "Bash", "tool_input": {"command": command}})
+    return json.dumps({"tool_name": tool, "tool_input": {"command": command}})
 
 
 def launcher(config):
@@ -245,6 +293,48 @@ def launcher(config):
 
 
 class VerdictTests(unittest.TestCase):
+    def setUp(self):
+        folder = support.temp_dir(self)
+        support.write_json(folder / support.WORKSPACE / "registry.json", support.REGISTRY)
+        support.start(
+            self,
+            patch.object(guard, "WORKSPACES", folder),
+            patch.dict(os.environ, {"WK_PROFILE_PROD": ""}),
+        )
+
+    def test_the_values_of_all_properties_are_never_printed(self):
+        for command in BLOCKED_PROPERTIES:
+            with self.subTest(command=command):
+                self.assertIn("value of every property", guard.verdict(command) or "")
+
+    def test_a_new_credential_is_made_by_a_person(self):
+        for command in BLOCKED_CREDENTIALS:
+            with self.subTest(command=command):
+                self.assertIn("makes a new credential", guard.verdict(command) or "")
+
+    def test_a_harness_is_never_connected_as_the_workspace_owner(self):
+        for command in BLOCKED_OWNER:
+            with self.subTest(command=command):
+                self.assertIn("workspace owner", guard.verdict(command) or "")
+
+    def test_a_prod_recipe_is_never_edited_or_deleted_directly(self):
+        for command in BLOCKED_PROD_EDITS:
+            with self.subTest(command=command):
+                self.assertIn("only by deployment", guard.verdict(command) or "")
+
+    def test_the_prod_profile_comes_from_the_environment_too(self):
+        command = "wk -p other-prod recipes delete 4001"
+        self.assertIsNone(guard.verdict(command))
+        with patch.dict(os.environ, {"WK_PROFILE_PROD": "other-prod"}):
+            self.assertIn("only by deployment", guard.verdict(command) or "")
+
+    def test_a_broken_registry_leaves_the_other_rules_in_force(self):
+        for text in ("{", "[]", '{"environments": {}}'):
+            (guard.WORKSPACES / support.WORKSPACE / "registry.json").write_text(text)
+            with self.subTest(text=text):
+                self.assertEqual(guard.prod_profiles(), set())
+                self.assertIn("export manifest", guard.verdict("wk pull") or "")
+
     def test_bulk_exports_are_blocked_in_every_shell_shape(self):
         for command in BLOCKED_EXPORTS:
             with self.subTest(command=command):
@@ -335,6 +425,12 @@ class MainTests(unittest.TestCase):
                 self.assertEqual(result.code, expected)
                 self.assertEqual(result.out, "")
                 self.assertEqual(bool(result.err), expected == guard.BLOCK)
+
+    def test_the_shell_tool_of_another_harness_is_checked_too(self):
+        for command, expected in (("wk pull", 2), ("wk recipes list -j", 0)):
+            with self.subTest(command=command):
+                result = support.run_main(guard.main, stdin=payload(command, "Shell"))
+                self.assertEqual(result.code, expected)
 
     def test_another_tool_is_not_checked(self):
         other = json.dumps({"tool_name": "Read", "tool_input": {"command": "wk pull"}})

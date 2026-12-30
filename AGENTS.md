@@ -102,7 +102,8 @@ and only the offline checks work (`docs/setup/new-workspace.md`).
   from a property, a connection or `profiles.env` to reuse or show it. Never run `wk auth token`
   or `wk mcp auth-header` in a shell, in any form: both print the API token, and a pipe, a
   substitution or a redirect puts it into the transcript. Never run `wk --verbose`: a debug log
-  may show the request headers. For an API call that `wk` does not cover use
+  may show the request headers. Never run `wk workspace properties list`, which prints every value,
+  or a `wk` command that makes a new key or token: a person runs it. For an API call that `wk` does not cover use
   `scripts/wk_api.py`: it reads the token inside its own process.
 - **Comments and descriptions belong to people.** Never rewrite an existing step comment or a
   recipe description a person wrote. Adding a comment to a step that has none is fine. If an

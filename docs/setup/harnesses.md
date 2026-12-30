@@ -59,8 +59,10 @@ clone. They read what leaves for leaks (rule **The leak check stays on**).
 
 The guard is `scripts/guard_wk.py`. It blocks the `wk` commands of the rules **No package commands**
 and **Secrets** (`wk pull`, `wk diff`, `wk clone`, `wk push`, `wk auth token`, `wk mcp auth-header`,
-`wk --verbose`), shell commands that name `profiles.env`, `wk ... -o` with a file outside `tmp/`,
-and `xargs wk` fed from standard input ([workato.md](workato.md#never-run-these)). It guards against
+`wk --verbose`, `wk workspace properties list`, the commands that make a new credential), a direct
+edit or deletion of a Prod recipe, shell commands that name `profiles.env`, `wk ... -o` with a file
+outside `tmp/`, and `xargs wk` fed from standard input
+([workato.md](workato.md#never-run-these)). It guards against
 mistakes; it is not a security boundary. It recognizes the usual shell forms, also inside `sh`,
 `bash`, `zsh`, `dash`, `ksh`, `fish`, `csh` and `tcsh -c` and `env -S`, but not `eval`, a command
 held in a variable, text piped into a shell, a script, or a program handed to another interpreter

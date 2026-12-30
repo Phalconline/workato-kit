@@ -536,6 +536,13 @@ A PreToolUse hook on shell commands: it reads the hook JSON on stdin and blocks
   those when `xargs` could hand the name on;
 - `wk ... -o <file>` with a file outside `tmp/`;
 - `wk --verbose`, whose debug log may show the token;
+- `wk workspace properties list`, which prints the value of every property;
+- the commands that make a new credential: `wk api clients keys create` and `refresh`,
+  `wk agentic clients create` and `regenerate`, `wk mcp servers token-renew`. A person runs them;
+- `wk mcp connect` with `--auth token`, which connects as the workspace owner;
+- a direct edit or deletion of a Prod recipe: `wk recipes update` and `delete` with the Prod
+  profile, and `scripts/wk_api.py prod` with PUT, PATCH or DELETE on `/recipes/<id>`. A command
+  that names no profile passes: the guard cannot see which one is active;
 - `xargs wk` with fewer than two subcommand words.
 
 It also looks inside the `-c` text of a shell (`sh`, `bash`, `zsh`, `dash`, `ksh`, `fish`, `csh`,

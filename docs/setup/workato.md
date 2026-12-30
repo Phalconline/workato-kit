@@ -303,6 +303,13 @@ Where a harness runs `scripts/guard_wk.py` as a hook (Claude Code and Codex), it
 - a command that names `profiles.env` (see "Where the token is kept");
 - `wk ... -o <file>` with a file outside `tmp/`;
 - `wk --verbose`;
+- `wk workspace properties list`, which prints the value of every property;
+- the commands that make a new credential: `wk api clients keys create` and `refresh`,
+  `wk agentic clients create` and `regenerate`, `wk mcp servers token-renew`. A person runs them;
+- `wk mcp connect` with `--auth token`, which connects as the workspace owner;
+- a direct edit or deletion of a Prod recipe: `wk recipes update` and `delete` with the Prod
+  profile, and `scripts/wk_api.py prod` with PUT, PATCH or DELETE on `/recipes/<id>`. A command
+  that names no profile passes: the guard cannot see which one is active;
 - `xargs wk` with fewer than two subcommand words, where the rest would come from standard input.
 
 The guard guards against mistakes; it is not a security boundary. It does not interpret `eval`,

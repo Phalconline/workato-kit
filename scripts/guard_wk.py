@@ -21,6 +21,15 @@
    the shell would expand is refused.
 5. `wk --verbose`: a debug log may show the request headers, and with them the token.
 6. `xargs wk` with fewer than two subcommand words: the rest would come from standard input.
+7. `wk workspace properties list`: it prints the value of every property, and a property can hold
+   a secret. `scripts/wk_api.py` reads one property by its name.
+8. The commands that make a new credential: `wk api clients keys create` and `refresh`, `wk agentic
+   clients create` and `regenerate`, `wk mcp servers token-renew`. A person runs them.
+9. `wk mcp connect` with `--auth token`: the harness would act as the workspace owner.
+10. A direct edit or deletion of a Prod recipe: `wk recipes update` and `wk recipes delete` with
+   the Prod profile, and `scripts/wk_api.py prod` with PUT, PATCH or DELETE on `/recipes/<id>`. The
+   Prod profile is the one a registry in workato/workspaces/ names, or `WK_PROFILE_PROD`. Without
+   `-p` wk uses its active profile, which the guard cannot see: such a command passes.
 
 `wk` is recognized as a word anywhere in a simple command, so wrappers (`xargs wk`, `env -u X wk`,
 `time -p wk`), `else`, `{` and environment prefixes are covered. The price: unquoted prose such as
@@ -35,8 +44,9 @@ either reading is a forbidden command.
 
 Claude Code and Codex run this script as a PreToolUse hook on Bash. Another harness can call it
 the same way if its hook passes the same JSON on stdin:
-{"tool_name": "Bash", "tool_input": {"command": "..."}}. A harness that runs no hooks (a cloud
-agent, a code reviewer) is covered only by the rule in AGENTS.md.
+{"tool_name": "Bash", "tool_input": {"command": "..."}}. The tool name "Shell" is read the same
+way: some harnesses give it to their shell tool when they run the hooks of Claude Code. A harness
+that runs no hooks (a cloud agent, a code reviewer) is covered only by the rules in AGENTS.md.
 
 This is a guard against mistakes, not a shell security boundary: `eval`, text piped into a shell
 (`echo ... | sh`), a command held in a variable, aliases, external scripts and a program handed
@@ -54,6 +64,7 @@ Exit status: 0 the command may run; 2 it is blocked, and the reason on stderr go
 import argparse
 import fnmatch
 import json
+import os
 import re
 import shlex
 import sys
@@ -66,6 +77,28 @@ MAX_DEPTH = 20
 EXPORT_COMMANDS = (("pull",), ("diff",), ("clone",))
 IMPORT_COMMANDS = (("push",),)
 TOKEN_COMMANDS = (("auth", "token"), ("mcp", "auth-header"))
+# A word with `|` has aliases, as the command reference of wk 1.1.0 lists them.
+PROPERTY_COMMANDS = (("workspace", "properties", "list"),)
+CREDENTIAL_COMMANDS = (
+    ("api", "clients|client", "keys|key", "create"),
+    ("api", "clients|client", "keys|key", "refresh"),
+    ("agentic", "clients", "create"),
+    ("agentic", "clients", "regenerate"),
+    ("mcp", "servers|server", "token-renew"),
+)
+CONNECT_COMMAND = ("mcp", "connect")
+PROD_COMMANDS = (("recipes|recipe", "update"), ("recipes|recipe", "delete"))
+PROFILE_FLAG = "--profile"
+PROFILE_LETTER = "-p"
+AUTH_FLAG = "--auth"
+# The Prod profile as a shell variable: `$WK_PROFILE_PROD`, `${WK_PROFILE_PROD:-acme-prod}`.
+PROD_VARIABLE = "WK_PROFILE_PROD"
+PROD_REFERENCE = re.compile(r"\$\{?" + PROD_VARIABLE + r"\b")
+WORKSPACES = Path(__file__).resolve().parents[1] / "workato" / "workspaces"
+API_SCRIPT = "wk_api.py"
+API_EDIT_METHODS = frozenset({"PUT", "PATCH", "DELETE"})
+API_RECIPE = re.compile(r"(?:/api)?/recipes/[^/]+/?")
+SHELL_TOOLS = frozenset({"Bash", "Shell"})
 # The flags of wk itself, as `wk --help` of wk 1.1.0 lists them: the ones that take a value, and
 # the switches. Every other flag belongs to a subcommand; `may_run` says how it is read.
 FLAGS_WITH_VALUE = frozenset({"-p", "--profile", "--store-type", "--timeout"})
@@ -127,6 +160,24 @@ WHY_OUTPUT = (
     f"`wk ... -o <file>` may write only under {OUTPUT_FOLDER} (the working cache), for example "
     f"-o {OUTPUT_FOLDER}edits/<file>: a wk read runs without asking, so it must not be able to "
     f"overwrite another file. Write to {OUTPUT_FOLDER} and copy the file from there."
+)
+WHY_PROPERTIES = (
+    "`wk {}` is forbidden: it prints the value of every property, and a property can hold a "
+    "secret. Read one property by its name: scripts/wk_api.py <dev|prod> GET /properties "
+    "-q project_id=<id> -q prefix=<full name>."
+)
+WHY_CREDENTIAL = (
+    "`wk {}` is forbidden here: it makes a new credential, which could end up in the transcript. "
+    "A person runs it in a terminal of their own or uses the Workato UI."
+)
+WHY_OWNER = (
+    "`wk mcp connect` with token sign-in is forbidden: the harness would act as the workspace "
+    "owner, without the limits of a role or a project list. Use OAuth (docs/setup/workato.md)."
+)
+WHY_PROD = (
+    "A direct edit or deletion of a Prod recipe is forbidden: Prod changes only by deployment. "
+    "Change the recipe in Dev and deploy the project when a person asks for it. A person removes "
+    "a recipe from Prod in the Workato UI."
 )
 TOKEN_FILE = "profiles.env"  # noqa: S105 - a file name, not a password
 # Programs that may name the token file: they show that it exists, never what it holds.
@@ -334,7 +385,7 @@ def may_run(tokens: list[str], path: tuple[str, ...]) -> bool:
                 after.add((matched, "value"))
             elif token.startswith("-"):
                 after.add((matched, "maybe" if takes_next_word(token) else ""))
-            elif token == path[matched]:
+            elif token in path[matched].split("|"):
                 if matched + 1 == len(path):
                     return True
                 after.add((matched + 1, ""))
@@ -409,6 +460,51 @@ def is_program(command: list[str], index: int) -> bool:
     return index == 0 or first.startswith("-") or first.rsplit("/", 1)[-1] in LAUNCHERS
 
 
+def flag_values(tokens: list[str], flag: str, letter: str | None = None) -> list[str]:
+    """Return every value a call gives a flag: `--flag V`, `--flag=V`, `-x V`, `-xV`, `-x=V`."""
+    values = []
+    for position, token in enumerate(tokens):
+        following = tokens[position + 1] if position + 1 < len(tokens) else ""
+        if token in (flag, letter):
+            values.append(following)
+        elif token.startswith(f"{flag}="):
+            values.append(token.partition("=")[2])
+        elif letter and token.startswith(letter):
+            values.append(token.removeprefix(letter).removeprefix("="))
+    return values
+
+
+def prod_profiles() -> set[str]:
+    """Return the names of the Prod profile: from the environment and from every registry."""
+    names = {os.environ.get(PROD_VARIABLE, "")}
+    for path in WORKSPACES.glob("*/registry.json"):
+        try:
+            registry = json.loads(path.read_text(encoding="utf-8"))
+            names.add(registry["environments"]["prod"]["profile"])
+        except OSError, ValueError, KeyError, TypeError:
+            continue  # scripts/check_data.py reports a broken registry; the other rules still hold
+    return names - {""}
+
+
+def edits_prod(arguments: list[str]) -> bool:
+    """Tell whether a wk call updates or deletes a recipe with the Prod profile."""
+    if not any(may_run(arguments, path) for path in PROD_COMMANDS):
+        return False
+    given = flag_values(arguments, PROFILE_FLAG, PROFILE_LETTER)
+    known = prod_profiles()
+    return any(name in known or PROD_REFERENCE.match(name) for name in given)
+
+
+def forbidden_api(command: list[str], index: int) -> str | None:
+    """Return why the scripts/wk_api.py call at the word `index` is forbidden, or None."""
+    if command[index].rsplit("/", 1)[-1] != API_SCRIPT:
+        return None
+    arguments = command[index + 1 :]
+    edits = any(word.upper() in API_EDIT_METHODS for word in arguments)
+    recipe = any(API_RECIPE.fullmatch(word) for word in arguments)
+    return WHY_PROD if "prod" in arguments and edits and recipe else None
+
+
 def forbidden_wk(command: list[str], index: int) -> str | None:
     """Return why the wk call that starts at the word `index` is forbidden, or None."""
     word = command[index]
@@ -423,14 +519,19 @@ def forbidden_wk(command: list[str], index: int) -> str | None:
         (EXPORT_COMMANDS, WHY_EXPORT),
         (IMPORT_COMMANDS, WHY_IMPORT),
         (TOKEN_COMMANDS, WHY_PRINT),
+        (PROPERTY_COMMANDS, WHY_PROPERTIES),
+        (CREDENTIAL_COMMANDS, WHY_CREDENTIAL),
     )
     for group, why in groups:
         for path in group:
             if may_run(arguments, path):
-                return why.format(" ".join(path))
+                return why.format(" ".join(word.split("|")[0] for word in path))
     fed = any(before.rsplit("/", 1)[-1] == "xargs" for before in command[:index])
     runs = is_program(command, index)
+    owner = "token" in flag_values(arguments, AUTH_FLAG) and may_run(arguments, CONNECT_COMMAND)
     checks = (
+        (owner, WHY_OWNER),
+        (edits_prod(arguments), WHY_PROD),
         (fed and fixed_words(arguments) < STDIN_WORDS, WHY_STDIN),
         (runs and any(arg.split("=")[0] == DEBUG_FLAG for arg in arguments), WHY_DEBUG),
         (runs and not all(map(inside_cache, output_targets(arguments))), WHY_OUTPUT),
@@ -499,7 +600,7 @@ def simple_reason(raw: list[str], depth: int) -> str | None:
             break
         nested = shell_program(simple, index)
         reason = verdict(nested, depth + 1) if nested is not None else None
-        reason = reason or forbidden_wk(simple, index)
+        reason = reason or forbidden_wk(simple, index) or forbidden_api(simple, index)
     return reason
 
 
@@ -536,7 +637,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.parse_args(argv)
     try:
         payload = json.load(sys.stdin)
-        if payload.get("tool_name", "Bash") != "Bash":
+        if payload.get("tool_name", "Bash") not in SHELL_TOOLS:
             return ALLOW
         command = payload["tool_input"]["command"]
     except ValueError, AttributeError, KeyError, TypeError:

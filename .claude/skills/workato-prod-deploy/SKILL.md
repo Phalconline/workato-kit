@@ -159,7 +159,8 @@ Say in the same message what was deployed and what it does in Prod:
   explicit step, after naming what depends on it (`workato-assets`, **Nothing destructive in
   silence**).
 - **It does not move.** A recipe moved to another folder in Dev arrives as a second copy in Prod.
-  Stop and remove the old Prod copy explicitly, or two recipes act on the same events. Observed:
+  Stop the old Prod copy explicitly, or two recipes act on the same events; a person deletes it in
+  the Workato UI, because the guard blocks a deletion with the Prod profile. Observed:
   a renamed Dev folder counts as a move too. The deployment creates a new Prod folder with a new
   copy of every recipe in it. `scripts/prod_drift.py` shows both cases beforehand, as `MISSING`
   Dev recipes next to `PROD_ONLY` Prod recipes of the same names.

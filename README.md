@@ -190,8 +190,9 @@ and can conflict; [docs/setup/updating.md](docs/setup/updating.md) says what to 
 - `scripts/guard_wk.py` runs as a hook in Claude Code, and is configured for Codex (not
   verified). It blocks the package commands
   of `wk` (`pull`, `diff`, `clone`, `push`), every shell use of the token, commands that name the
-  token file `profiles.env`, a `wk` output file outside `tmp/`, `wk --verbose`, and `xargs wk`
-  fed from standard input. It is a guard against mistakes, not a security boundary. See
+  token file `profiles.env`, a `wk` output file outside `tmp/`, `wk --verbose`, `xargs wk` fed
+  from standard input, the listing of all property values, the commands that make a new credential,
+  and an edit or deletion of a recipe with the Prod profile. It is a guard against mistakes, not a security boundary. See
   [SECURITY.md](SECURITY.md).
 
 ## Not affiliated with Workato
