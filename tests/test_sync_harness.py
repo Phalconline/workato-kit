@@ -144,6 +144,68 @@ class RepositorySourcesTests(unittest.TestCase):
             for skill in role.get("skills", []):
                 self.assertIn(skill, config["developer_instructions"])
 
+    def test_a_read_only_role_holds_no_workato_write_tool(self):
+        source = json.loads((ROOT / ".agents/agents.json").read_text(encoding="utf-8"))["roles"]
+        allowed = json.loads((ROOT / ".agents/claude-settings.json").read_text(encoding="utf-8"))
+        reads = {*allowed["settings"]["permissions"]["allow"]}
+        reads.add("mcp__workato-airo-mcp-server__data_table_get")  # a read that asks first
+        read_only = {name for name, role in source.items() if role.get("read_only")}
+        self.assertEqual(
+            read_only, {"workato-operator", "log-analyst", "recipe-reviewer", "leak-reviewer"}
+        )
+        rendered = harness.agent_files(ROOT)
+        for name in read_only:
+            with self.subTest(role=name):
+                tools = {tool for tool in source[name]["tools"] if tool.startswith("mcp__")}
+                self.assertEqual(tools - reads, set())
+                self.assertNotIn("Edit", source[name]["tools"])
+                self.assertIn("guard_wk.py", rendered[f".claude/agents/{name}.md"])
+
+
+class RoleToolTests(unittest.TestCase):
+    def role_repo(self, **changes: Any) -> Path:
+        """Return a temporary repository whose one role has these extra keys."""
+        repo = make_repo(self)
+        path = repo / ".agents/agents.json"
+        roles = json.loads(path.read_text(encoding="utf-8"))
+        roles["roles"]["keeper"].update(changes)
+        support.write_json(path, roles)
+        return repo
+
+    def test_tools_and_the_read_only_hook_are_rendered_for_claude(self):
+        repo = self.role_repo(tools=["Read", "Bash", "mcp__workato__recipe_get"], read_only=True)
+        files = harness.agent_files(repo)
+        keeper = files[".claude/agents/keeper.md"]
+        self.assertIn("tools:\n  - Read\n  - Bash\n  - mcp__workato__recipe_get\n", keeper)
+        command = next(line for line in keeper.splitlines() if "command:" in line)
+        self.assertEqual(json.loads(command.split("command: ")[1]), harness.READ_ONLY_HOOK)
+        self.assertNotIn("hooks", files[".codex/agents/keeper.toml"])
+
+    def test_a_role_without_the_keys_gets_neither(self):
+        keeper = harness.agent_files(make_repo(self))[".claude/agents/keeper.md"]
+        self.assertNotIn("tools:", keeper)
+        self.assertNotIn("hooks:", keeper)
+
+    def test_the_hook_is_the_shared_guard_with_one_more_flag(self):
+        settings = json.loads((ROOT / ".agents/claude-settings.json").read_text(encoding="utf-8"))
+        shared = settings["settings"]["hooks"]["PreToolUse"][0]["hooks"][0]["command"]
+        self.assertEqual(harness.READ_ONLY_HOOK.replace(" --read-only", ""), shared)
+
+    def test_a_tool_list_that_cannot_be_right_is_refused(self):
+        cases: tuple[dict[str, Any], ...] = (
+            {"read_only": True},
+            {"read_only": "yes", "tools": ["Read"]},
+            {"tools": []},
+            {"tools": "Read"},
+            {"tools": [5]},
+            {"tools": ["Bash(wk *)"]},
+            {"tools": ["mcp__workato__*"]},
+            {"tools": ["mcp__other__read"]},
+        )
+        for changes in cases:
+            with self.subTest(changes=changes), self.assertRaises(cli.Error):
+                harness.agent_files(self.role_repo(**changes))
+
 
 class SyncTests(unittest.TestCase):
     def test_skill_generation_ignores_local_caches_on_both_sides(self):

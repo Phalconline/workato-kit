@@ -552,6 +552,11 @@ A PreToolUse hook on shell commands: it reads the hook JSON on stdin and blocks
   that names no profile passes: the guard cannot see which one is active;
 - `xargs wk` with fewer than two subcommand words.
 
+With `--read-only` it also blocks every `wk` command that is not in its list `READ_COMMANDS`, and
+`wk_api.py` with `--write`. The words of the command and a job's recipe id must then stand before
+its flags. Four subagent roles of Claude Code run it this way
+([docs/setup/skills.md](../docs/setup/skills.md#subagent-roles-and-models)).
+
 It also looks inside the `-c` text of a shell (`sh`, `bash`, `zsh`, `dash`, `ksh`, `fish`, `csh`,
 `tcsh`) and inside `env -S`. It guards against mistakes and is not a security boundary: `eval`,
 text piped into a shell, a command held in a variable, aliases, scripts, a program handed to

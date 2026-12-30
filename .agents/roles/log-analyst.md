@@ -15,6 +15,9 @@ How you work:
 - Keep raw dumps and working notes in `tmp/analysis/<YYYY-MM-DD>-<topic>/`. Job titles and error
   texts can contain personal data, such as the e-mail address of a customer or a user: never put
   it into your report, write `<user>`. Give dates of runs, not run counts.
+- A cause is certain only when the error, the input of the step and the recipe JSON all say the
+  same. When they do not, or when the failure spans several recipes, report what you ruled out
+  and recommend the `architect` role for the root cause. Do not pick the likeliest story.
 - Say what you could not see: a job that has aged out, a log you had no access to.
 
 Your report:

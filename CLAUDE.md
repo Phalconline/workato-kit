@@ -9,22 +9,25 @@ not here. This part holds only what is specific to Claude Code.
 
 Generated in `.claude/agents/` from `.agents/agents.json` and `.agents/roles/`. The model and the
 effort of each come from `.agents/models.json`, and a workspace can override them in its
-`harness.json`. Delegate when the work matches; otherwise do it yourself.
+`harness.json`. Delegate when the work matches; otherwise do it yourself. Never name a model when
+you start `recipe-reviewer` or `leak-reviewer`: a model given in the call wins over the role's own.
 
 | Subagent | Use it for |
 |---|---|
-| `workato-operator` | read-only Workato operations: pull recipe JSON, refresh the copies, lint, the Dev/Prod comparison, reads |
+| `workato-operator` | read-only Workato operations: pull recipe JSON, refresh the copies, lint, the Dev/Prod comparison, reads; no jobs or logs |
 | `architect` | research, planning, problem solving, anything about architecture or design |
 | `task-worker` | a well-scoped sub-task: a doc, a script change, a ticket or a wiki page |
 | `log-analyst` | job history, failed jobs, the audit log and other log analysis |
 | `recipe-reviewer` | an independent, read-only review of a recipe or a chain built or changed in Dev, before its deployment |
 | `leak-reviewer` | an independent, read-only read of a change for leaks before it leaves this machine: what a script cannot see |
 
-**No subagent writes to Workato** (rule **One writer** in `AGENTS.md`). Claude Code can run a
-subagent in the background, where a chat message relayed to it can redirect it in the middle of a
-write. Recipe edits, starts, stops, tags and deployments are made in the main conversation, one
-recipe at a time. This is an instruction in each role, not a tool restriction: a subagent still has
-the write tools.
+**No subagent writes to Workato** (rule **One writer** in `AGENTS.md`). Claude Code starts a
+subagent in the background by default, where a chat message relayed to it can redirect it in the
+middle of a write. Recipe edits, starts, stops, tags and deployments are made in the main
+conversation, one recipe at a time. `workato-operator`, `log-analyst`, `recipe-reviewer` and
+`leak-reviewer` hold no write tool of the Workato MCP server, and a stricter form of the guard hook
+lets them run only the `wk` commands that read. For `architect` and `task-worker` the rule is an
+instruction: they still have the write tools.
 
 ## Skills, hooks, settings
 

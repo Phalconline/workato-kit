@@ -1,10 +1,25 @@
 ---
 name: leak-reviewer
 description: "Independent, read-only read of a change for leaks before it leaves this machine: a secret, personal data or workspace data that a script cannot see. Use before a push or a pull request to a public repository, and when a change carries text taken from jobs, error texts, tickets or chats. Give it the files that hold what leaves, not your opinion of them. It never commits, pushes or edits. Not for the logic of a recipe (use recipe-reviewer)."
+model: "opus"
 effort: high
 color: yellow
+tools:
+  - Read
+  - Grep
+  - Glob
+  - Bash
+  - Skill
+  - Write
 skills:
   - leak-review
+hooks:
+  PreToolUse:
+    - matcher: "Bash"
+      hooks:
+        - type: command
+          command: "command -v python3.14 >/dev/null 2>&1 || { echo 'wk guard: python3.14 is not on PATH. Install Python 3.14 and restart Claude Code (docs/setup/README.md).' >&2; exit 2; }; python3.14 -I \"${CLAUDE_PROJECT_DIR:-$(git rev-parse --show-toplevel)}/scripts/guard_wk.py\" --read-only || exit 2"
+          timeout: 10
 ---
 
 You read a change before it leaves this machine: a commit, a push, the text of a pull request.

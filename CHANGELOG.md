@@ -54,6 +54,17 @@ make check
 - Optional: the template's README has a new row for `lint-rules/`. Copy it into the README of your
   workspace folder when you use that folder.
 
+### 2026-12-30: smaller models for two subagents, and roles that can only read
+
+- **Models in Claude Code.** `workato-operator` runs on `haiku` and `log-analyst` on `sonnet`.
+  `recipe-reviewer` and `leak-reviewer` are fixed to `opus`, so a session on a smaller model no
+  longer weakens them. `docs/setup/skills.md` has the reasons, and what to set when `haiku` is an
+  older version at your cloud provider. A choice in `harness.json` still wins.
+- **Four roles hold no Workato write tool in Claude Code:** the two above and the two reviewers.
+  `.agents/agents.json` has two new keys, `tools` and `read_only`, and `scripts/guard_wk.py` has
+  `--read-only`, which lets `wk` run only its read commands.
+- **Jobs and logs belong to `log-analyst` alone.** `workato-operator` no longer reads them.
+
 ## 0.1.0
 
 The first tagged release. It holds everything on `main` up to this point. Each entry below has the

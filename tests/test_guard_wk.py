@@ -403,6 +403,74 @@ class VerdictTests(unittest.TestCase):
         self.assertIn("too deep", guard.verdict(command) or "")
 
 
+class ReadOnlyTests(unittest.TestCase):
+    """`--read-only`, the form of the guard that the reading subagent roles run."""
+
+    def test_reads_pass(self):
+        for command in (
+            "wk",
+            "wk --help",
+            "wk recipes stop --help",
+            "wk -p acme-dev recipes get 3001 -j",
+            "wk --profile=acme-dev --store-type file recipes list --folder 5",
+            "wk -p acme-prod recipes jobs 3001 --status failed --limit 20 -j",
+            "wk -p acme-prod recipes jobs get 3001 job-1 -j",
+            "wk recipes pull 3001 -o tmp/x.json",
+            "wk lint tmp/x.json --config-path scripts/wklintrc.json",
+            "scripts/wk_api.py dev GET /projects",
+            "scripts/prod_drift.py orders",
+            "grep -rn wk docs",
+            "find tmp/wk -name '*.json'",
+            "ls tmp/wk",
+        ):
+            with self.subTest(command=command):
+                self.assertIsNone(guard.verdict(command, read_only=True))
+
+    def test_everything_else_of_wk_is_blocked(self):
+        for command in (
+            "wk recipes stop 3001",
+            "wk -p acme-dev recipes start 3001",
+            "wk recipes update 3001 tmp/x.json",
+            "wk recipes jobs retry 3001 job-1",
+            "wk recipes jobs --status failed retry 3001",
+            "wk --folder 5 recipes stop 3001",
+            "wk recipes --new-flag get stop 3001",
+            "wk connections delete 5",
+            "wk tags apply x",
+            "wk some-new-command",
+            "wk recipes $ACTION 3001",
+            "/opt/homebrew/bin/wk recipes stop 3001",
+            "if wk recipes stop 3001; then echo done; fi",
+            "bash -c 'wk recipes stop 3001'",
+            "env -S 'wk recipes stop 3001'",
+            "echo $(wk recipes stop 3001)",
+            "echo 3001 | xargs wk recipes stop",
+            "find . -name x -exec wk recipes stop 3001 ';'",
+            "scripts/wk_api.py dev POST /projects/5/deploy --write",
+            "python3.14 scripts/wk_api.py dev DELETE /recipes/5 --write",
+        ):
+            with self.subTest(command=command):
+                self.assertIn("only reads", guard.verdict(command, read_only=True) or "")
+
+    def test_the_other_rules_still_hold(self):
+        for command in ("wk pull", "cat profiles.env", "wk recipes pull 1 -o AGENTS.md"):
+            with self.subTest(command=command):
+                self.assertIsNotNone(guard.verdict(command, read_only=True))
+
+    def test_without_the_flag_a_write_is_left_to_the_permissions(self):
+        write = payload("wk recipes stop 3001")
+        self.assertEqual(support.run_main(guard.main, stdin=write).code, guard.ALLOW)
+        self.assertEqual(
+            support.run_main(guard.main, "--read-only", stdin=write).code, guard.BLOCK
+        )
+
+    def test_every_read_that_claude_code_allows_is_on_the_list(self):
+        source = support.ROOT / ".agents/claude-settings.json"
+        for command in json.loads(source.read_text(encoding="utf-8"))["wk_read_commands"]:
+            with self.subTest(command=command):
+                self.assertIn(tuple(command.split()), guard.READ_COMMANDS)
+
+
 class MainTests(unittest.TestCase):
     def test_exit_status_follows_the_verdict(self):
         cases = [
