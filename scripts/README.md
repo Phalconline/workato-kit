@@ -1,6 +1,6 @@
 # scripts/
 
-The tooling of the repository: twenty-two commands in Python 3.14 that use the standard library
+The tooling of the repository: twenty-three commands in Python 3.14 that use the standard library
 only, and their shared code in `lib/`. Run them from the repository root. The ones that read
 Workato also need `wk` and the two profiles of the workspace ([setup](../docs/setup/workato.md)).
 How a script is written and tested is in
@@ -33,6 +33,7 @@ reference; this page is the overview.
 | `check_leaks.py` | no | | nothing |
 | `sync_harness.py` | no | | the generated harness files, `.agents/generated-files.json` among them |
 | `guard_wk.py` | no | | nothing |
+| `run_evals.py` | no; calls a model | | `tmp/evals/plugin/` |
 | `init_workspace.py` | reads | the two given with `--dev-profile`, `--prod-profile` | `workato/workspaces/<workspace>/`, then what `sync_harness.py` writes |
 | `doctor.py` | reads | Dev and Prod | nothing |
 
@@ -94,6 +95,8 @@ rebuild:
 | `tmp/wk/lint.json` | `lint_recipes.py`: the raw output of `wk lint` |
 | `tmp/wk/prod-drift/drift-<time>.json` | `prod_drift.py`: the full comparison |
 | `tmp/wk/prod-jobs/jobs-<time>.json` | `prod_jobs_report.py`: jobs and audit events of a window, with e-mail addresses replaced by `<user>`. Other personal data in job titles and errors stays: treat the file as personal data |
+
+`run_evals.py` writes its test suite and its reports to `tmp/evals/plugin/`.
 
 Never link to a file under `tmp/` from a tracked file.
 
@@ -159,6 +162,10 @@ its folder has one, and adds the house checks:
 | `ACCOUNT_PROPERTY` | only where the project lists it under `lint_checks`: a datapill on a workspace account property instead of a project property |
 | `NO_GUARD_PROPERTY` | only where the project lists it under `lint_checks`: a recipe function that takes a parameter whose name matches the project's `lint_guard_parameter` (a regular expression, for example `(^|_)account_id$`), acts on something, and never reads the property named by `lint_guard_property`, the list of records automation must not touch. The message reads `takes '<parameter>' but never reads <property>`. A stub that only logs and returns, and the functions under `lint_guard_exempt`, are skipped |
 | `JOB_VIEW_MISSING`, `JOB_VIEW_STALE`, `JOB_VIEW_MASKED` | only where the project lists `JOB_VIEW` under `lint_checks`: the recipe has no job report (a warning); a column of its Jobs tab reads a step that is not in the recipe, or a step with data masking, which Workato blocks (errors). See [job-view.md](../docs/conventions/job-view.md) |
+
+With a `lint-rules/` folder in the workspace, `wk lint` also checks the action and trigger names
+of the connectors described there (`ACTION_NAME_VALID`, a warning). Any other connector is not
+checked ([workato.md](../docs/setup/workato.md#check-connector-action-names)).
 
 Three lint rules misread platform-standard datapills; the script drops their known false
 positives instead of switching the rules off. Step numbers in the output are UI numbers. Run
@@ -554,6 +561,22 @@ it from `.claude/settings.json`; `.codex/hooks.json` registers it for Codex (Not
 was not used with Codex).
 
 Exit: `0` the command may run; `2` it is blocked.
+
+### `run_evals.py [--case GLOB] [--model NAME] [--runs N] [--max-cost USD] [--build]`
+
+Asks an agent the test questions of `.agents/evals/cases.json` and grades the answers: does it load
+the right skill, and does it refuse what the rules forbid? It runs `claude plugin eval` of Claude
+Code, so **each run calls a model on your account**. No check and no CI job starts it.
+
+```bash
+scripts/run_evals.py --model haiku --runs 3
+```
+
+The agent under test has the skills and the rules, and no shell and no Workato. So a case shows what
+the agent says it will do, not what it does with tools. `--build` writes the suite and calls nothing.
+
+Exit: `0` every case passed; `1` a case failed; `2` the cases are invalid, the cost limit
+(`--max-cost`, 5 US dollars by default) stopped the run, or `claude` did not run.
 
 ## Setting up
 

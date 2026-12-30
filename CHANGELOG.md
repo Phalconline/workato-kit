@@ -19,6 +19,41 @@ scripts/sync_harness.py
 make check
 ```
 
+## Unreleased
+
+### 2026-12-30: a wider guard, a way back, test cases and behavior tests
+
+- **The guard blocks more.** `scripts/guard_wk.py` now also stops `wk workspace properties list`,
+  the `wk` commands that make a new key or token, `wk mcp connect --auth token`, and an update or a
+  deletion of a recipe with the Prod profile, through `wk` or `scripts/wk_api.py`. It checks a shell
+  tool named `Shell` like one named `Bash`. A recipe that has to go from Prod is deleted by a person
+  in the Workato UI.
+- **A way back.** `workato-recipe-edit` has "Undo a push" and `workato-prod-deploy` has "Undo a
+  deployment".
+- **Test cases in a review.** `recipe-review` lists the Workato test cases of a recipe and offers
+  to run them; a run still needs a person's word. It also looks for calls made once per item
+  where the connector has a batch action.
+- **Action names in the lint, optional.** With rules files in
+  `workato/workspaces/<workspace>/lint-rules/`, `scripts/lint_recipes.py` warns about an action name
+  the connector does not have (`docs/setup/workato.md`, "Check connector action names").
+- **Behavior tests.** `scripts/run_evals.py` asks an agent the questions of
+  `.agents/evals/cases.json` and grades the answers. Each run calls a model on your account; nothing
+  starts it on its own.
+- **Limits for skills.** `scripts/sync_harness.py` refuses a skill whose name or description breaks
+  the Agent Skills specification.
+- **Update requests.** `.github/dependabot.yml` asks for a monthly pull request for the pinned
+  actions, Ruff and mypy.
+
+#### What a workspace repository must do
+
+- If you allowed one of the newly blocked commands for an agent, a person runs it from now on.
+- If `scripts/sync_harness.py` refuses a skill of your own (`ws-<name>`), shorten its name or its
+  description as the message says.
+- Dependabot works in your repository too. Close its pull requests for these files: the updates
+  arrive with the kit (`docs/setup/updating.md`).
+- Optional: the template's README has a new row for `lint-rules/`. Copy it into the README of your
+  workspace folder when you use that folder.
+
 ## 0.1.0
 
 The first tagged release. It holds everything on `main` up to this point. Each entry below has the

@@ -88,6 +88,11 @@ EFFORTS = {
 }
 CACHE_SUFFIXES = {".pyc", ".pyo"}
 SKILL_NAME = re.compile(r"^name:\s*(.+?)\s*$", re.MULTILINE)
+DESCRIPTION = re.compile(r"^description:[ \t]*(.*(?:\n[ \t]+.*)*)", re.MULTILINE)
+# The limits of the Agent Skills specification:
+# https://github.com/agentskills/agentskills/blob/main/docs/specification.mdx
+SKILL_NAME_LENGTH = 64
+SKILL_DESCRIPTION_LENGTH = 1024
 APP_URL = "{app_url}"
 HARNESS_KEYS = ("mcp_servers", "claude_allow", "models")
 
@@ -354,6 +359,23 @@ def hidden_skills(root: Path, space: Workspace) -> frozenset[str]:
     )
 
 
+def check_skill_limits(name: str, head: str) -> None:
+    """Refuse a skill that the Agent Skills specification does not allow; a harness may skip it."""
+    where = f"{SKILLS_SOURCE}/{name}"
+    if len(name) > SKILL_NAME_LENGTH or name.endswith("-") or "--" in name:
+        raise cli.Error(
+            f"{where}: a skill name has at most {SKILL_NAME_LENGTH} characters, no dash at its "
+            "end and no two dashes in a row"
+        )
+    found = DESCRIPTION.search(head)
+    text = " ".join(found.group(1).split()).strip("\"'") if found else ""
+    if not 0 < len(text) <= SKILL_DESCRIPTION_LENGTH:
+        raise cli.Error(
+            f"{where}/SKILL.md: the `description` has {len(text)} characters; it needs 1 to "
+            f"{SKILL_DESCRIPTION_LENGTH}"
+        )
+
+
 def skill_files(root: Path, hidden: frozenset[str] = frozenset()) -> dict[str, bytes]:
     """Return the Claude copy of every skill file, by path, after checking each SKILL.md.
 
@@ -388,6 +410,7 @@ def skill_files(root: Path, hidden: frozenset[str] = frozenset()) -> dict[str, b
                 f"{SKILLS_SOURCE}/{skill.name}/SKILL.md: the frontmatter needs "
                 "`name` equal to the folder name, and a `description`"
             )
+        check_skill_limits(skill.name, head)
     return {
         f"{SKILLS_COPY}/{path.relative_to(source).as_posix()}": path.read_bytes()
         for path in sorted(source.rglob("*"))
