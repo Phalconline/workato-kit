@@ -19,7 +19,7 @@ scripts/sync_harness.py
 make check
 ```
 
-## Unreleased
+## 0.1.1
 
 ### 2026-12-30: a wider guard, a way back, test cases and behavior tests
 
@@ -77,6 +77,22 @@ make check
 - **Subagent roles outside Claude Code.** `docs/setup/harnesses.md` says what each harness does with
   them, `docs/setup/skills.md` has an example of smaller models in Codex, and the efforts `max` and
   `ultra` are accepted for Codex.
+
+#### What a workspace repository must do
+
+If a script or a branch of yours names `.agents/agents.json`, change it to `.agents/roles.json`.
+
+### 2026-12-30: newer versions of Ruff and mypy
+
+- **The development tools** that `make dev` installs have newer pinned versions in `pyproject.toml`.
+
+#### What a workspace repository must do
+
+Install the new versions once per clone, before `make check`:
+
+```bash
+make dev
+```
 
 ## 0.1.0
 
