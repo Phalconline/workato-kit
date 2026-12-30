@@ -319,6 +319,35 @@ commands, `wk auth token` and `wk mcp auth-header`. A deny rule matches the comm
 start, so `wk -p acme-dev pull` passes it and only the guard stops it. Elsewhere the rules are the
 only guard. Why each rule exists: [rationale.md](../conventions/rationale.md).
 
+## Check connector action names
+
+Optional. An agent can write an action name that the connector does not have. `wk lint` finds
+that only for a connector it has a rules file for, and the kit ships none.
+
+Workato Labs publishes such files in <https://github.com/workato-devs/recipe-skills> (MIT License):
+for Asana, Gmail, Jira, Salesforce, Slack, Workbot for Slack, Stripe, data tables, variables and
+Pub/Sub. To use one:
+
+1. Clone that repository into a folder outside this one.
+2. Find the file of each connector your recipes use. Most are
+   `skills/<connector>-recipes/lint-rules.json`; Workbot for Slack and variables have a folder of
+   their own below the Slack and the base skill. Copy it to
+   `workato/workspaces/<workspace>/lint-rules/<connector>/lint-rules.json`, and its `LICENSE.md`
+   into `lint-rules/`.
+3. Run the lint over every project. No file means no check, so nothing else changes:
+
+   ```bash
+   scripts/lint_recipes.py
+   ```
+
+`ACTION_NAME_VALID` is then a warning on a step whose action or trigger name is not in the file.
+A list can lack a name that Workato has. When the step works, add the name to
+`valid_action_names` or `valid_trigger_names` in your copy. The files do not update themselves: to
+renew one, copy it again and read the diff.
+
+Do not install the plugin of that repository in place of the skills of the kit: it writes recipes
+with `wk push`, which rule **No package commands** forbids.
+
 ## The Workato MCP server
 
 The agents build and change recipes through Workato's MCP server for builders (AIRO).

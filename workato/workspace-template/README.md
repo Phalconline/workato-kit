@@ -19,6 +19,7 @@ The docs of each project are not here: they are in `docs/<project-slug>/` at the
 | `connectors/` | the source code of custom connectors (Workato Connector SDK) | by hand |
 | `lookup-tables/` | one description per lookup table: its purpose and its fields | `scripts/sync_lookup_tables.py`; the purpose and the field texts by hand |
 | `inventory/` | `recipes-index.json`, the machine-readable recipe index; `doc-sync.json`, when the doc of each asset was last compared with Workato; optionally `recipes.json`, a sheet of recipes (a list of objects with `recipe_id` and any of `name`, `path`, `severity`, `owner`) that fills what a doc leaves empty | `recipes-index.json` by `scripts/build_index.py` only; `doc-sync.json` by `scripts/doc_sync.py stamp` only; `recipes.json` by hand |
+| `lint-rules/<connector>/lint-rules.json` | optional: the valid action and trigger names of a connector, for `scripts/lint_recipes.py` (`docs/setup/workato.md`, "Check connector action names") | by hand |
 | `wklintrc.json` | optional: the lint configuration of this workspace, used instead of the kit's `scripts/wklintrc.json` | by hand |
 
 A folder that a script writes appears the first time the script runs. Every key of
