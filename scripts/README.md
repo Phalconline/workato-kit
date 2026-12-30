@@ -335,8 +335,8 @@ between `init_workspace.py` and the first `sync_recipes.py prod`.
 
 What `make check` and CI run: Ruff lint, Ruff format, mypy, the unit tests, `check_data.py`, the
 generated harness files (`sync_harness.py --check`), `check_links.py`, `check_step_numbers.py`,
-`check_secrets.py`, `check_kit_files.py` and the ignore rules. A failed check does not stop the ones after it. Ruff and
-mypy come from `.venv/`; `make dev` installs them once.
+`check_secrets.py`, `check_kit_files.py` and the ignore rules. A failed check does not stop the
+ones after it. Ruff and mypy come from `.venv/`; `make dev` installs them once.
 
 ```bash
 make check
@@ -426,6 +426,31 @@ line is read like any other.
 Not read: the content of a file that git treats as binary, the name and the message of a tag,
 the time and the time zone of a commit, and a commit that the hosting service writes itself
 when a pull request is merged there (the `leak-review` skill says what to set for that).
+
+Before you open a pull request, check its title and body:
+
+```bash
+scripts/check_leaks.py --text tmp/pull-request.md
+```
+
+Exit: `0` nothing found; `1` at least one finding, so git stops the commit or the push; `2` the
+check could not run, which stops it too.
+
+### `check_checkout.py [--hook]`
+
+Says when the main checkout, the folder that holds `.git/`, is behind `origin/main`, and prints the
+command that updates it. A session that the Claude desktop app runs in a worktree loads its
+settings, skills, subagents and MCP servers from that folder, and nothing updates it after a merge
+([harnesses.md](../docs/setup/harnesses.md#claude-code)). It says so too when those files differ
+from `main`. When the main checkout is on another branch or has changes, it names no command: a
+person decides.
+
+It compares with `origin/main` as git last fetched it, so run `git fetch origin` first. It fetches
+nothing and changes nothing, and runs from the main checkout or from any worktree. `--hook` prints
+the same text for a session-start hook and always exits `0`; the kit configures no such hook.
+
+Exit: `0` up to date, nothing to compare, or `--hook`; `1` the main checkout is behind; `2` git
+could not be read.
 
 ### `check_links.py [file ...]`
 
@@ -584,9 +609,15 @@ use `--pair` if two of them are one project); `1` done, but a project needs `--s
 
 ### `doctor.py`
 
-Runs `check.py`, then checks the personal setup read-only, under the heading
-`Workato CLI access (read-only)`: `wk` is installed, the lint plugin is registered, and for the
-Dev and the Prod profile: the profile exists and reaches Workato, `wk` holds it as signed in to
+Runs `check.py`, then checks the personal setup read-only, under three headings:
+
+- `Main checkout`: what `check_checkout.py` says;
+- `Git hooks`: git runs the leak check before a commit, on its message and before a push, from
+  `.githooks/` or from hooks of your own that call it;
+- `Workato CLI access (read-only)`: what `wk` reaches.
+
+For the last one, `wk` is installed, the lint plugin is registered, and for the Dev and the Prod
+profile: the profile exists and reaches Workato, `wk` holds it as signed in to
 the right environment, it reaches the workspace the registry names, and its API client may read
 what the scripts read (recipes, projects and folders, connections, project properties). It also
 checks that both profiles are in one data center. Each line starts with `ok`, `note` or `FAIL`; a

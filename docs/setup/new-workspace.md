@@ -251,8 +251,8 @@ scripts/doctor.py
 ```
 
 It runs the offline checks first, the same as `make check`; they pass with the note above. Then
-it prints the section `Workato CLI access (read-only)`. Every line under that heading must say
-`ok` or `note`. It checks the reading of project properties only in an environment where the
+it prints the sections `Main checkout`, `Git hooks` and `Workato CLI access (read-only)`. Every
+line under these headings must say `ok` or `note`. It checks the reading of project properties only in an environment where the
 registry has a project. Then copy the Prod recipes into the repository:
 
 ```bash
@@ -294,6 +294,11 @@ git add workato/workspaces/acme .claude .codex .cursor .gemini .mcp.json \
 
 `git add` respects `.gitignore`, so `.claude/settings.local.json` and `profiles.env` stay out.
 Check with `git status` before you commit.
+
+The git hooks that `make dev` switched on read the commit and the push for leaks. In a workspace
+repository they look for secrets everywhere, and for workspace data only in the lines you add to a
+file the kit owns, so the workspace folder may name your projects. A commit they refuse says what
+to fix ([If something fails](README.md#if-something-fails)).
 
 ```bash
 git commit -m "Add the acme workspace"
@@ -412,10 +417,10 @@ never its value. The common ones:
 | `company_domains must be a list of lower-case domains` | Write each domain in lower case, such as `acme.example`. |
 | `sales-orders: unknown key ...` (or `registry: unknown key ...`) | A typo or a renamed key. Every key is in [registry.md](../conventions/registry.md). |
 | `sales-orders: needs dev ids, and prod ids when snapshots is true` | Leave `snapshots` false until the project has Prod ids; `scripts/init_workspace.py` adds them. |
-| `sales-orders: lint_checks knows ACCOUNT_PROPERTY, NO_GUARD_PROPERTY only` | Remove the unknown check name. |
+| `sales-orders: lint_checks knows ACCOUNT_PROPERTY, NO_GUARD_PROPERTY, JOB_VIEW only` | Remove the unknown check name. |
 | `sales-orders: NO_GUARD_PROPERTY needs lint_guard_property and lint_guard_parameter` | Set both keys, or remove the check. |
 | `sales-orders: lint_guard_parameter must be a regular expression` | Repair the expression, for example `(^\|_)account_id$`. |
-| `lint_literal_patterns must map a label to a regular expression` | Each value must be a regular expression that compiles. |
+| `lint_literal_patterns must map a label to a regular expression` (or `lint_prose_patterns`) | Each value must be a regular expression that compiles. |
 | `sales-orders: tables must map a table id to its name` | Write `"tables": {"5001": "Open orders"}`: the id as text, the name as the value. |
 | `Invalid JSON: workato/workspaces/acme/registry.json (JSONDecodeError)` | The file does not parse. A duplicate key reads `(ValueError)`. |
 

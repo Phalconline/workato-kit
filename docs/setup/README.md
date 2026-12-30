@@ -125,12 +125,13 @@ because its allow list names the registry's profiles.
 scripts/doctor.py
 ```
 
-It runs the offline checks first, the same as `make check`. Then, under the heading
-`Workato CLI access (read-only)`, it checks that `wk` and the lint plugin are there, that each
+It runs the offline checks first, the same as `make check`. Then it checks two things of your
+clone: that the main checkout is not behind `origin/main`, and that the git hooks run the leak
+check. Then, under the heading `Workato CLI access (read-only)`, it checks that `wk` and the lint plugin are there, that each
 profile reaches the workspace the registry names and is signed in to the right environment, that
 both are in one data center, and that each API client may read recipes, folders and connections,
 and the project properties of an environment where the registry has a project. Every line under
-that heading must say `ok` or `note`. A `FAIL` line names the fix; the table below has the
+these headings must say `ok` or `note`. A `FAIL` line names the fix; the table below has the
 common ones.
 
 `doctor.py` does not check the MCP sign-ins or the guard hook of your harness. Do that in your
@@ -169,6 +170,10 @@ first session (below).
 | `make check` prints `note: no Prod copy yet of sales-orders: run scripts/sync_recipes.py prod` | Not a failure. The registry names a managed project whose Prod copy is not in the repository yet; run the command it names. |
 | `make check` prints `Invalid registry: workato/workspaces/acme/registry.json: ...` | The registry was edited by hand and a field is wrong; the message names it. The common ones are in [new-workspace.md](new-workspace.md#troubleshooting). |
 | `The offline checks failed: see their output above.` (from `scripts/doctor.py`) | One of the offline checks failed; the Workato lines above it still ran. Read the `FAILED:` line of the offline checks and fix that first. |
+| `FAIL  the git hooks are off: pre-commit, commit-msg, pre-push in ... do not run the leak check; ...` | Run `git config core.hooksPath .githooks`. If you keep hooks of your own, call the three hooks of `.githooks/` from them. |
+| `FAIL  The main checkout ... is on main at ..., 3 commit(s) behind origin/main.` | Run the command it prints. When it prints none, that folder is on another branch or has changes: look at them first. |
+| A commit or a push stops with `1 finding(s): nothing leaves until they are gone.` | The leak check found a secret, or workspace data in a file the kit owns; the line above names the place. Fix the text and try again, never with `--no-verify`. The kinds of finding are in [scripts/README.md](../../scripts/README.md#checking-the-repository). |
+| A commit or a push stops with `leak check: python3.14 is not on PATH, so nothing leaves` | Install Python 3.14 and restart the terminal, or the program that runs git for you. |
 | `FAIL  wk is not installed; see docs/setup/workato.md` | Install `wk` and open a new terminal. |
 | `FAIL  recipe-lint is not registered with wk; run: wk plugins install recipe-lint` | Install `recipe-lint` so that it is on your PATH, then run the command it names. |
 | ``FAIL  dev profile (acme-dev): wk has no profile 'acme-dev'; see `wk auth list` and docs/setup/workato.md`` | Sign in with that exact profile name. |
@@ -193,7 +198,7 @@ first session (below).
 | [updating.md](updating.md) | take updates of the kit; who owns which file; send a fix back |
 | [workato.md](workato.md) | the `wk` CLI, data centers, API clients and privileges, token storage, the MCP server, what is never run |
 | [harnesses.md](harnesses.md) | Claude Code, Codex, Cursor, Gemini CLI, GitHub Copilot, Antigravity: what each reads, hooks, approvals |
-| [skills.md](skills.md) | skills, the notes of a workspace, the two vendor skills, subagent roles and models |
+| [skills.md](skills.md) | the skills, a skill of the workspace's own, the notes of a workspace, the two vendor skills, subagent roles and models |
 | [tools.md](tools.md) | the tools the repository uses and how a workspace adds one |
 | [atlassian.md](atlassian.md) | the optional Jira and Confluence integration |
 

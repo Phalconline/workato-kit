@@ -11,7 +11,8 @@ the repository.
 
 Generated: the frontmatter (id, name, scope), the list of fields and the "Used by" list: the
 documented recipes whose entry in the recipe index names the table. scripts/build_index.py
-records a table for a recipe when the registry lists the table's id under `tables` of a project.
+records a table for a recipe when a lookup table step holds the table's id, or when the registry
+lists that id under `tables` of a project and the recipe holds it anywhere.
 Written by a person and kept by the script: the Purpose text, the description of each field, and
 the `verified` and `personal_data` values of the frontmatter; they stay with the table when it is
 renamed in Workato. Columns still called "Untitled column N" are unused and are left out.
