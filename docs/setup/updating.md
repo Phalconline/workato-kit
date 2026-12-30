@@ -100,12 +100,12 @@ says what to do.
 | Owned by the kit: a workspace repository does not edit them | Owned by the workspace repository |
 |---|---|
 | `scripts/` and `tests/` of the kit, `Makefile`, `pyproject.toml`, `.github/workflows/` except `ws-*.yml`, `.gitignore`, `.gitattributes`, `.editorconfig`, `.python-version`, `.cursorignore`, `.geminiignore`, `.githooks/` | `workato/workspaces/<workspace>/`, all of it: registry, Prod copies, templates, connectors, lookup tables, inventory, `harness.json`, `notes/` |
-| `.agents/`: skills except `ws-*`, roles, `agents.json`, `models.json`, `mcp.json`, `claude-settings.json`, licenses; `.codex/hooks.json` | `docs/<project-slug>/` of each project, and `docs/recipe-index.md` (generated; the kit ships none) |
+| `.agents/`: skills except `ws-*`, roles, `roles.json`, `models.json`, `mcp.json`, `claude-settings.json`, licenses; `.codex/hooks.json` | `docs/<project-slug>/` of each project, and `docs/recipe-index.md` (generated; the kit ships none) |
 | `AGENTS.md` except its last section, `CLAUDE.md`, `GEMINI.md`, `.github/copilot-instructions.md` | the last section of `AGENTS.md`, "Rules of this workspace" |
 | `README.md`, `LICENSE`, `CHANGELOG.md`, `SECURITY.md`, `CONTRIBUTING.md`, `docs/README.md`, `docs/setup/`, `docs/conventions/` except `decisions.md`, `docs/knowledge/workato/` | `docs/conventions/decisions.md` (the workspace's decision log), `docs/knowledge/workspace/` (its own notes) |
 | `workato/workspace-template/`, `workato/workspaces/README.md`, `tmp/README.md` | its own scripts and tests: `scripts/ws_<name>.py`, `scripts/lib/ws_<name>.py`, `tests/test_ws_<name>.py` (also without a script of that name); its own skills `.agents/skills/ws-<name>/`; its own CI workflows `.github/workflows/ws-<name>.yml`. The kit never uses these names. |
 
-A workspace has no subagent role of its own: `.agents/agents.json` is one file, and the kit owns
+A workspace has no subagent role of its own: `.agents/roles.json` is one file, and the kit owns
 it.
 
 The generated harness files (`.claude/`, `.codex/agents/`, `.codex/config.toml`, `.cursor/`,

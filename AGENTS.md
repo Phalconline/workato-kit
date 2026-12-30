@@ -126,15 +126,12 @@ and only the offline checks work (`docs/setup/new-workspace.md`).
 - **Sensitive data stays out of job history.** Every step whose input or output holds a
   credential (a password, a passcode, a token, an API key, a client secret) has "Mask data" on:
   the step that creates or reads the value and every step it is passed to. A credential never
-  goes into a step that sends it where a mask does not reach: a chat or e-mail message, a logger
-  step, a job report column, the result a recipe function returns, or the `message` of a `catch`
-  (send the error type or the HTTP status instead). A credential a person receives by design,
-  such as a temporary password in an activation e-mail, is the one exception, and the recipe doc
-  names it. A step that receives or returns personal data of people outside the organization (a
-  customer, a lead, a website visitor) is masked too, unless the recipe doc says why it stays
-  readable. Set the masks in the same push as the steps, list the masked steps in the recipe
-  doc, and never remove a mask a person set unless the request says so.
-  `docs/conventions/data-masking.md` has the platform facts.
+  goes where a mask does not reach: a chat or e-mail message, a logger step, a job report column,
+  the result of a recipe function, the `message` of a `catch`. A step with personal data of
+  people outside the organization is masked too, unless the recipe doc says why it stays
+  readable. Set the masks in the same push as the steps, and never remove a mask a person set
+  unless the request says so. `docs/conventions/data-masking.md` has the one exception and the
+  platform facts.
 
 ### Repository
 
@@ -155,11 +152,11 @@ and only the offline checks work (`docs/setup/new-workspace.md`).
   `scripts/sync_recipes.py prod` and commit the result with the doc changes. Before a deployment
   run it with `--check`. If it reports a difference, refresh the copy and read
   `git diff workato/workspaces/` next to the deployments since the last sync
-  (`scripts/wk_api.py dev GET /deployments -q project_id=<dev project id>`). A change in a
-  recipe's code, bindings, name or description, or a recipe added or removed, that no deployment
-  explains is a direct Prod edit: stop and port it to Dev first, or get a person's word to drop
-  it; otherwise the deployment overwrites it. A change only in `running`, `version` or a
-  connection's `authorized` flag is a missed sync: commit the refreshed copy and go on.
+  (`workato-prod-deploy` has the call). A change in a recipe's code, bindings, name or
+  description, or a recipe added or removed, that no deployment explains is a direct Prod edit:
+  stop and port it to Dev first, or get a person's word to drop it. A change only in
+  `running`, `version` or a connection's `authorized` flag is a missed sync: commit the refreshed
+  copy and go on.
 - **Kit files hold no workspace data.** An id, an address, a host or a name of this workspace
   never goes into a file the kit owns: every file that is not the workspace's own
   (`docs/setup/updating.md` has the table). It goes into the registry, into `notes/`, into
@@ -187,14 +184,12 @@ and only the offline checks work (`docs/setup/new-workspace.md`).
 - **A decommission proposal states the blast radius** (who calls the recipe) before the
   recommendation.
 - **Sync the docs around a recipe.** Before you read a recipe for a change, a review or a
-  decommission proposal, run `scripts/doc_sync.py plan <dev recipe id>`. It lists the recipe,
-  what it calls, its connections, its lookup and data tables, and the recipes that call it or
-  share one of those tables. An asset is stale when its doc was never synced, was synced more
-  than 24 hours ago, or the asset changed in Workato since. For each stale one compare the doc
-  with the live asset, fix the doc and set `last_reviewed`; then run `scripts/doc_sync.py stamp`
-  for what you really compared, and for nothing else. More than 15 assets in the plan: do not
-  refresh them all on your own, pick the ones the change touches or ask the person. A recipe you
-  pushed is compared and stamped again in the same task. Load `recipe-docs`.
+  decommission proposal, run `scripts/doc_sync.py plan <dev recipe id>`: it lists the assets
+  around the recipe and says which docs are stale. Compare each stale doc with the live asset,
+  fix it and set `last_reviewed`; then run `scripts/doc_sync.py stamp` for what you really
+  compared, and for nothing else. More than 15 assets in the plan: pick the ones the change
+  touches or ask the person. A recipe you pushed is compared and stamped again in the same task.
+  Load `recipe-docs`.
 
 ### Reports
 

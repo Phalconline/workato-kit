@@ -136,7 +136,7 @@ Never run a bulk skill installer over `.agents/skills/`: it would overwrite the 
 
 ## Subagent roles and models
 
-A subagent role is described once: its metadata in `.agents/agents.json`, its prompt in
+A subagent role is described once: its metadata in `.agents/roles.json`, its prompt in
 `.agents/roles/<name>.md`, its model and effort per provider in `.agents/models.json`.
 `scripts/sync_harness.py` generates `.claude/agents/<name>.md` for Claude Code and
 `.codex/agents/<name>.toml` for Codex.
@@ -153,7 +153,7 @@ A subagent role is described once: its metadata in `.agents/agents.json`, its pr
 No role writes to Workato: writes are made in the main conversation, one recipe at a time (rule
 **One writer** in [AGENTS.md](../../AGENTS.md)). In Claude Code four roles are also held to it
 by their files: `workato-operator`, `log-analyst`, `recipe-reviewer` and `leak-reviewer`. Two keys
-in `.agents/agents.json` do that:
+in `.agents/roles.json` do that:
 
 - `tools` lists every tool the role gets. No write tool of the Workato MCP server is on a list.
   A workspace's optional MCP servers are not on it either.
@@ -166,12 +166,15 @@ This guards against mistakes and is not a security boundary: the limits of the g
 you accepted the trust dialog for this folder; trust in a parent folder and a `claude -p` session
 do not count. Until then the role runs without that hook, with the tool list and the ordinary
 guard. Observed: a session started as `workato-operator` gets the single MCP tools its list names
-and none of the server's other tools. A session that was already running keeps the roles it loaded
-at its start. Not verified: the hook of a role in a trusted folder.
+and none of the server's other tools. Not verified: the hook of a role in a trusted folder.
+
+Documented (same page): a running session picks up a changed role file within a few seconds.
+Observed: in a hosted session, a role whose file changes while the session runs can disappear from
+its list until a new session starts. If a role is missing after an update, start a new session.
 
 For `architect` and `task-worker`, and for every role in Codex, the rule is an instruction only.
 
-There is no role of the workspace's own: `.agents/agents.json` is one file of the kit, and a
+There is no role of the workspace's own: `.agents/roles.json` is one file of the kit, and a
 role added there would conflict with the next update. A workspace changes only the models of the
 kit's roles, in its `harness.json` (below).
 
@@ -227,7 +230,29 @@ defaults. Run `scripts/sync_harness.py` afterwards. Allowed efforts:
 | Provider | Efforts |
 |---|---|
 | `claude` | `low`, `medium`, `high`, `xhigh`, `max` |
-| `codex` | `minimal`, `low`, `medium`, `high`, `xhigh` |
+| `codex` | `minimal`, `low`, `medium`, `high`, `xhigh`, `max`, `ultra` |
 
-`scripts/sync_harness.py` refuses any other value. Which model names a harness accepts is up to
-the harness and your plan.
+`scripts/sync_harness.py` refuses any other value. Which model names and efforts a harness accepts
+is up to the harness, the model and your plan.
+
+**A smaller model in Codex.** The kit names no Codex model, because those names carry a version
+and are retired. Documented (<https://developers.openai.com/codex/subagents>): a
+model in a role's file wins over the session's, and OpenAI names a small model for narrow,
+repeatable work and a middle one for everyday agents. Look the current names up on that page, then
+set them for your workspace, for example:
+
+```json
+{
+  "models": {
+    "codex": {
+      "workato-operator": {"model": "gpt-6-luna", "effort": "high"},
+      "log-analyst": {"model": "gpt-6.2-sol", "effort": "high"}
+    }
+  }
+}
+```
+
+Leave the two reviewers on the session's model. Not verified: the kit was not used with Codex.
+
+**Other harnesses.** What they do with the roles is in
+[harnesses.md](harnesses.md#subagent-roles-in-the-other-harnesses).

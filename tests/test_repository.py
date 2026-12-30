@@ -302,7 +302,7 @@ class SkillTests(unittest.TestCase):
                 self.assertIn(f"workato/workspaces/<workspace>/notes/{name}.md", text)
 
     def test_every_role_has_its_prompt_and_every_prompt_its_role(self):
-        roles = json.loads((ROOT / ".agents/agents.json").read_text(encoding="utf-8"))["roles"]
+        roles = json.loads((ROOT / ".agents/roles.json").read_text(encoding="utf-8"))["roles"]
         used = {role["instructions_file"] for role in roles.values()}
         prompts = {
             path.relative_to(ROOT).as_posix() for path in (ROOT / ".agents/roles").glob("*")

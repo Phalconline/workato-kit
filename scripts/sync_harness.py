@@ -6,7 +6,7 @@
 
 Sources of the kit (edit these):
     .agents/skills/<name>/         procedures as Agent Skills (other harnesses read them here)
-    .agents/agents.json            subagent roles; their prompts are in .agents/roles/
+    .agents/roles.json             subagent roles; their prompts are in .agents/roles/
     .agents/models.json            default model and effort of each role, per provider
     .agents/mcp.json               the MCP servers; `{app_url}` stands for the workspace's web app.
                                    A server is left out for a workspace whose app address is in
@@ -84,7 +84,7 @@ WS_SCRIPT_RULE = re.compile(r"Bash\(scripts/ws_[a-z0-9_]+\.py( \*)?\)")
 MCP_TOOL_RULE = re.compile(r"mcp__([a-z0-9][a-z0-9-]*)__[A-Za-z0-9_-]+")
 EFFORTS = {
     "claude": {"low", "medium", "high", "xhigh", "max"},
-    "codex": {"minimal", "low", "medium", "high", "xhigh"},
+    "codex": {"minimal", "low", "medium", "high", "xhigh", "max", "ultra"},
 }
 CACHE_SUFFIXES = {".pyc", ".pyo"}
 BUILT_IN_TOOL = re.compile(r"[A-Z][A-Za-z]+")
@@ -491,7 +491,7 @@ def check_tools(root: Path, name: str, role: Json) -> None:
 def agent_files(root: Path, space: Workspace | None = None) -> dict[str, str]:
     """Return every subagent file, by path. A missing model or effort means: use the session's."""
     space = space or Workspace()
-    roles = read_json(root, ".agents/agents.json")["roles"]
+    roles = read_json(root, ".agents/roles.json")["roles"]
     rendered = {}
     for name, role in roles.items():
         instructions = role_prompt(root, name, role)

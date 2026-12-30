@@ -7,7 +7,7 @@ not here. This part holds only what is specific to Claude Code.
 
 ## Subagents
 
-Generated in `.claude/agents/` from `.agents/agents.json` and `.agents/roles/`. The model and the
+Generated in `.claude/agents/` from `.agents/roles.json` and `.agents/roles/`. The model and the
 effort of each come from `.agents/models.json`, and a workspace can override them in its
 `harness.json`. Delegate when the work matches; otherwise do it yourself. Never name a model when
 you start `recipe-reviewer` or `leak-reviewer`: a model given in the call wins over the role's own.

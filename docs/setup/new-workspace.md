@@ -349,7 +349,7 @@ update of the kit; your own files do not conflict with it.
 | skills of the workspace | `.agents/skills/ws-<name>/SKILL.md`, listed by name, in backticks, in the last section of `AGENTS.md`, then `scripts/sync_harness.py` ([skills.md](skills.md#a-skill-of-the-workspaces-own)) |
 | CI workflows of the workspace | `.github/workflows/ws-<name>.yml` |
 
-There is no subagent role of the workspace's own: `.agents/agents.json` is one file, and the kit
+There is no subagent role of the workspace's own: `.agents/roles.json` is one file, and the kit
 owns it.
 
 `scripts/check_kit_files.py`, part of `make check`, fails when an id, an address, a host, a

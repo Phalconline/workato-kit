@@ -139,7 +139,7 @@ Anything that only one workspace needs stays in that workspace:
 - a script for its own data is a `scripts/ws_*.py` with its tests in `tests/test_ws_*.py`, and
   shared code of such scripts is a `scripts/lib/ws_*.py` (the kit never uses that prefix);
 - a skill of its own is `.agents/skills/ws-<name>/`, listed in the last section of `AGENTS.md`.
-  There is no workspace-owned subagent role: `.agents/agents.json` is one kit file;
+  There is no workspace-owned subagent role: `.agents/roles.json` is one kit file;
 - a CI workflow of its own is `.github/workflows/ws-*.yml`;
 - an addition to a procedure of the kit goes into
   `workato/workspaces/<workspace>/notes/<skill>.md`;

@@ -172,7 +172,7 @@ it looks like this:
 |---|---|---|
 | `mcp_servers` | list of names | the optional MCP servers of `.agents/mcp.json` to switch on. The kit has one, `atlassian`. A name that is not an optional server there is an error. The skills an optional server names are copied for Claude Code only while it is switched on |
 | `claude_allow` | list of permission rules | added to the allow list of `.claude/settings.json`, before the kit's rules. It accepts only `Bash(scripts/ws_<name>.py)` and `Bash(scripts/ws_<name>.py *)` (the name in lower-case letters, digits and `_`), and `mcp__<server>__<tool>` of an optional server that is switched on. Anything else is refused: "Keep any other permission in your own .claude/settings.local.json" |
-| `models` | object: provider, then role, then `model` and `effort` | overrides `.agents/models.json`, key by key. Providers are `claude` and `codex`; roles are those of `.agents/agents.json`. `effort` is one of `low`, `medium`, `high`, `xhigh`, `max` for `claude`, and `minimal`, `low`, `medium`, `high`, `xhigh` for `codex`. A `model` of `null` means the session's model |
+| `models` | object: provider, then role, then `model` and `effort` | overrides `.agents/models.json`, key by key. Providers are `claude` and `codex`; roles are those of `.agents/roles.json`. `effort` is one of `low`, `medium`, `high`, `xhigh`, `max` for `claude`, and `minimal`, `low`, `medium`, `high`, `xhigh`, `max`, `ultra` for `codex`. A `model` of `null` means the session's model |
 
 Only `scripts/sync_harness.py` reads this file (also when `init_workspace.py` runs it). An
 unknown key is an error, so a misspelled key does not pass silently:

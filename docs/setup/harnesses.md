@@ -18,7 +18,7 @@ If a step here does not match what you see, fix this page and send the fix to th
 | MCP servers | `.agents/mcp.json`, `app_url` of the registry, `mcp_servers` of `harness.json` | `.mcp.json`, `.cursor/mcp.json`, `.codex/config.toml`, `.gemini/settings.json`, `.agents/mcp_config.json` |
 | Claude Code permissions and hooks | `.agents/claude-settings.json`, the two profiles of the registry, `claude_allow` of `harness.json` | `.claude/settings.json` |
 | Skills | `.agents/skills/` | a copy in `.claude/skills/`; a skill that needs an optional server only while the workspace switched that server on |
-| Subagent roles | `.agents/agents.json`, `.agents/roles/`, `.agents/models.json`, `models` of `harness.json` | `.claude/agents/`, `.codex/agents/` |
+| Subagent roles | `.agents/roles.json`, `.agents/roles/`, `.agents/models.json`, `models` of `harness.json` | `.claude/agents/`, `.codex/agents/` |
 | The list of what was generated | every file above | `.agents/generated-files.json` |
 
 `harness.json` is `workato/workspaces/<workspace>/harness.json`. An unknown key in it is an
@@ -52,6 +52,22 @@ The Codex hook file `.codex/hooks.json` is not generated: the kit ships it as it
 
 Not verified: every row but Claude Code's. They say what the vendors document; nobody has tried
 them with the kit.
+
+### Subagent roles in the other harnesses
+
+The kit generates roles for Claude Code and Codex only. Not verified: all of this table; it says
+what the vendors document.
+
+| Harness | Subagent roles |
+|---|---|
+| Cursor | also reads `.claude/agents/` (<https://cursor.com/docs/subagents>). Its page shows full model ids only, so whether it understands `haiku` or `sonnet` is open. It does not list `tools` or `hooks` among the fields it reads |
+| GitHub Copilot in VS Code | also reads `.claude/agents/`, and its local agent maps the Claude names of tools and models it supports (VS Code documentation, "Custom agent file reference") |
+| Gemini CLI | reads `.gemini/agents/`, which the kit does not generate (<https://geminicli.com/docs/core/subagents>) |
+| Antigravity CLI | reads `.agents/agents/`, which the kit does not generate, and `.agents/agents.json` as its own list of agents (Antigravity documentation, "Custom subagents"). The kit's list is `.agents/roles.json` for that reason |
+
+Do not count on the limits of the reading roles (`tools`, `read_only`) outside Claude Code: there
+the rule **One writer** of [AGENTS.md](../../AGENTS.md) is an instruction, and the harness has to
+ask before each write.
 
 The git hooks in `.githooks/` depend on no harness: git runs them for every commit and every push,
 whoever makes it, once `make dev` or `git config core.hooksPath .githooks` switched them on in the
