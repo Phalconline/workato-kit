@@ -41,7 +41,7 @@ class KitOwnedTests(unittest.TestCase):
                 "Makefile",
                 ".github/workflows/check.yml",
                 ".codex/hooks.json",
-                ".agents/agents.json",
+                ".agents/roles.json",
                 ".agents/mcp.json",
                 ".agents/roles/architect.md",
                 ".agents/skills/workato-recipe-edit/SKILL.md",

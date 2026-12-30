@@ -497,7 +497,7 @@ everywhere without an install. Exit: `0` nothing found; `1` otherwise.
 ### `sync_harness.py [--check]`
 
 Writes the files each AI harness reads, from the sources in `.agents/` (skills, roles,
-`agents.json`, `models.json`, `mcp.json`, `claude-settings.json`) and, when there is a workspace,
+`roles.json`, `models.json`, `mcp.json`, `claude-settings.json`) and, when there is a workspace,
 from its `registry.json` (`app_url`, the two profiles that get read permissions) and
 `harness.json` (optional MCP servers, extra allow rules, model overrides). It writes
 `.claude/settings.json`, `.claude/skills/`, `.claude/agents/`, `.codex/agents/`,
@@ -686,7 +686,7 @@ to the workspace: the kit never uses them, so a merge never touches them, and
 | `.agents/skills/ws-<name>/` | a skill of the workspace, listed in the last section of `AGENTS.md` |
 | `.github/workflows/ws-<name>.yml` | a CI workflow of the workspace |
 
-There is no workspace-owned role: `.agents/agents.json` is one file of the kit.
+There is no workspace-owned role: `.agents/roles.json` is one file of the kit.
 
 A workspace script follows the same conventions as the kit's scripts
 ([docs/conventions/python.md](../docs/conventions/python.md)). `make check` enforces the first

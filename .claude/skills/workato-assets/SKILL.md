@@ -152,29 +152,6 @@ was asked**). A workspace that wants its tags kept current says so in the last s
 - The API tags recipes and connections only, so a person tags a data table in the Workato UI. Name
   each new table in your report, with its environment and the tag it needs.
 
-## The description of a project
-
-A project can carry a short description that everyone sees in Workato. One sentence is enough:
-what the project does and the main systems it covers, with no dates, ids, names of people or
-state of a rollout. Setting it is a write, so it needs a request (rule **Change only what was
-asked**).
-
-The call takes the name as a required field and sets it (documented:
-<https://docs.workato.com/en/workato-api/folders.html>, "Update a project"). Read the project
-first and send its present name, or you rename it:
-
-```bash
-scripts/wk_api.py dev GET /projects
-```
-
-```bash
-scripts/wk_api.py dev PUT /projects/<project id> --write \
-  --json '{"name": "<present name>", "description": "<one sentence>"}'
-```
-
-Read the project again afterwards. Not verified: that a deployment carries the description to
-Prod.
-
 ## Data tables and lookup tables
 
 - Before changing a data table's columns, truncating or deleting it, or writing or deleting its
@@ -189,47 +166,8 @@ Prod.
   through the API (`PUT /data_tables/<id>`, which takes the whole schema) keeps the rows when
   every existing column is sent with its `field_id`, and a deployment then brings the new column
   to Prod and leaves the rows of the Prod table alone.
-- Rows from outside a recipe go through the record API of data tables, which lives on a host of
-  its own (documented: <https://docs.workato.com/workato-api/data-tables.html>).
-  `scripts/wk_api.py` reaches it with `--data-tables`; the table is named by the UUID the API
-  shows for it, not by the numeric id a recipe step holds. A query only reads:
-
-```bash
-scripts/wk_api.py dev POST /tables/<uuid>/query --data-tables --json '{"limit": 5}'
-```
-
-  Creating, changing or deleting a row needs `--write` and a request that asks for that change.
-  Read the rows back afterwards, and keep them out of the repository and out of chat.
-- **Many rows go in as one CSV file** (documented, same page, "Record import APIs"), when the
-  request asks for that write. The file stays below `tmp/`. First ask for an upload link:
-
-```bash
-scripts/wk_api.py dev POST /tables/<uuid>/records/import/file/upload_link --data-tables --write \
-  --json '{"file_format": {"format": "csv", "has_header": true, "delimiter": "comma", "quote": "double", "encoding": "utf-8"}}'
-```
-
-  Upload the file to the address of the answer. That address works without a credential: use it
-  at once and write it down nowhere.
-
-```bash
-curl -X POST -H 'Content-Type: text/csv' --data-binary @tmp/<topic>/rows.csv '<url of the answer>'
-```
-
-  Start the import, one entry in `fields` per column. The mode `assert_table_empty` refuses a
-  table that has rows and `append` adds to them; `truncate_table` deletes every row first, so it
-  needs the request to say so (rule **Nothing destructive in silence**).
-
-```bash
-scripts/wk_api.py dev POST /tables/<uuid>/records/import/start --data-tables --write \
-  --json '{"filename": "rows.csv", "mode": "assert_table_empty", "fields": [{"field_name": "<column>", "file_column_label": "<header>"}]}'
-```
-
-  The import runs on its own. Read `records_import_status` until `status` is `completed` or
-  `failed`, and compare `processed_records` with the rows of your file, the header not counted:
-
-```bash
-scripts/wk_api.py dev GET /data_tables/<uuid>
-```
+- Reading, writing or importing rows from outside a recipe: `references/table-rows.md`. Every
+  write there needs a request that asks for it.
 - Keep the state of one project in a data table inside that project; a lookup table serves data
   that several projects share.
 - A long list that a code step decides by lives in a data table too, not in the code
@@ -244,16 +182,14 @@ scripts/wk_api.py dev GET /data_tables/<uuid>
   a doc is not in the index. Never copy table rows into the repository (rule **No secrets and no
   table data in the repository**).
 
-## Blueprints
+## Less common tasks
 
-For a workspace that uses the blueprint tools of the Workato MCP server:
+Read the file next to this one before you start:
 
-- For an existing blueprint, `blueprint_pull` before applying edits.
-- Not verified: `blueprint_push` overwrites without a conflict check. Check the saved state in a
-  separate session before pushing; if it changed, reload and reapply the edits.
-- Not verified: `blueprint_read` alone reads only the session's local copy. After pushing, pull
-  the saved blueprint and verify it with `blueprint_read`.
-- Report what changed.
+- rows of a data table from outside a recipe, or many rows from a CSV file:
+  `references/table-rows.md`;
+- the description of a project: `references/project-description.md`;
+- a blueprint: `references/blueprints.md`.
 
 ## This workspace
 

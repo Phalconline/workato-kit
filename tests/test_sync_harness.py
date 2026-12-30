@@ -80,7 +80,7 @@ def make_repo(
     }
     support.write_json(repo / ".agents/mcp.json", MCP_SERVERS)
     support.write_json(repo / ".agents/claude-settings.json", CLAUDE_SETTINGS)
-    support.write_json(repo / ".agents/agents.json", {"roles": {"keeper": role}})
+    support.write_json(repo / ".agents/roles.json", {"roles": {"keeper": role}})
     support.write_json(
         repo / ".agents/models.json",
         {"claude": {"keeper": {"model": "sonnet", "effort": "medium"}}},
@@ -120,12 +120,12 @@ def server_urls(repo: Path) -> dict[str, str]:
 
 
 @unittest.skipUnless(
-    (ROOT / ".agents/agents.json").is_file(), "the kit's roles are not in .agents/ yet"
+    (ROOT / ".agents/roles.json").is_file(), "the kit's roles are not in .agents/ yet"
 )
 class RepositorySourcesTests(unittest.TestCase):
     def test_both_harnesses_share_the_role_and_provider_choices(self):
         rendered = harness.agent_files(ROOT)
-        roles = json.loads((ROOT / ".agents/agents.json").read_text(encoding="utf-8"))["roles"]
+        roles = json.loads((ROOT / ".agents/roles.json").read_text(encoding="utf-8"))["roles"]
         models = json.loads((ROOT / ".agents/models.json").read_text(encoding="utf-8"))
         for name, role in roles.items():
             instructions = (ROOT / role["instructions_file"]).read_text(encoding="utf-8").strip()
@@ -145,7 +145,7 @@ class RepositorySourcesTests(unittest.TestCase):
                 self.assertIn(skill, config["developer_instructions"])
 
     def test_a_read_only_role_holds_no_workato_write_tool(self):
-        source = json.loads((ROOT / ".agents/agents.json").read_text(encoding="utf-8"))["roles"]
+        source = json.loads((ROOT / ".agents/roles.json").read_text(encoding="utf-8"))["roles"]
         allowed = json.loads((ROOT / ".agents/claude-settings.json").read_text(encoding="utf-8"))
         reads = {*allowed["settings"]["permissions"]["allow"]}
         reads.add("mcp__workato-airo-mcp-server__data_table_get")  # a read that asks first
@@ -166,7 +166,7 @@ class RoleToolTests(unittest.TestCase):
     def role_repo(self, **changes: Any) -> Path:
         """Return a temporary repository whose one role has these extra keys."""
         repo = make_repo(self)
-        path = repo / ".agents/agents.json"
+        path = repo / ".agents/roles.json"
         roles = json.loads(path.read_text(encoding="utf-8"))
         roles["roles"]["keeper"].update(changes)
         support.write_json(path, roles)
@@ -317,12 +317,12 @@ class SyncTests(unittest.TestCase):
             repo / ".agents/models.json", {"claude": {"keeper": {"model": "sonnet"}}}
         )
         gone = {"description": "Gone", "instructions_file": ".agents/roles/keeper.md"}
-        roles = read_json(repo, ".agents/agents.json")["roles"]
+        roles = read_json(repo, ".agents/roles.json")["roles"]
         support.write_json(
-            repo / ".agents/agents.json", {"roles": {**roles, "gone": {**gone, "color": "red"}}}
+            repo / ".agents/roles.json", {"roles": {**roles, "gone": {**gone, "color": "red"}}}
         )
         harness.sync(repo)
-        support.write_json(repo / ".agents/agents.json", {"roles": roles})
+        support.write_json(repo / ".agents/roles.json", {"roles": roles})
         orphans = [repo / ".claude/agents/gone.md", repo / ".codex/agents/gone.toml"]
         self.assertTrue(all(orphan.is_file() for orphan in orphans))
 
@@ -375,7 +375,7 @@ class SyncTests(unittest.TestCase):
             ).mkdir(),
             "skill file that is not UTF-8 text": not_utf8,
             "role with an unknown skill": lambda repo: support.write_json(
-                repo / ".agents/agents.json",
+                repo / ".agents/roles.json",
                 {
                     "roles": {
                         "keeper": {
@@ -388,7 +388,7 @@ class SyncTests(unittest.TestCase):
                 },
             ),
             "effort the provider does not have": lambda repo: support.write_json(
-                repo / ".agents/models.json", {"codex": {"keeper": {"effort": "max"}}}
+                repo / ".agents/models.json", {"codex": {"keeper": {"effort": "extreme"}}}
             ),
             "settings source that is not JSON": lambda repo: (
                 repo / ".agents/claude-settings.json"
@@ -478,7 +478,7 @@ class WorkspaceTests(unittest.TestCase):
         with self.assertRaisesRegex(cli.Error, "server name"):
             harness.sync(repo)
         support.write_json(repo / ".agents/mcp.json", MCP_SERVERS)
-        role = read_json(repo, ".agents/agents.json")["roles"]["keeper"]
+        role = read_json(repo, ".agents/roles.json")["roles"]["keeper"]
         spoiled: dict[str, dict[str, Any]] = {
             "../../escaped": role,
             "keeper": {**role, "color": "blue\npermissionMode: bypassPermissions"},
@@ -487,7 +487,7 @@ class WorkspaceTests(unittest.TestCase):
             "fourth": {**role, "skills": ["../x"]},
         }
         for name, changed in spoiled.items():
-            support.write_json(repo / ".agents/agents.json", {"roles": {name: changed}})
+            support.write_json(repo / ".agents/roles.json", {"roles": {name: changed}})
             with self.subTest(role=name), self.assertRaisesRegex(cli.Error, "^role "):
                 harness.sync(repo)
         self.assertFalse((repo / ".claude").exists())
@@ -616,7 +616,7 @@ class WorkspaceTests(unittest.TestCase):
         self.assertNotIn("model_reasoning_effort", codex)
 
     def test_a_workspace_effort_the_provider_does_not_have_is_refused(self):
-        models = {"codex": {"keeper": {"effort": "max"}}}
+        models = {"codex": {"keeper": {"effort": "extreme"}}}
         repo = make_repo(self, registry(), {"models": models})
         with self.assertRaisesRegex(cli.Error, "codex/keeper: effort"):
             harness.sync(repo)

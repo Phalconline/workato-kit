@@ -61,9 +61,22 @@ make check
   longer weakens them. `docs/setup/skills.md` has the reasons, and what to set when `haiku` is an
   older version at your cloud provider. A choice in `harness.json` still wins.
 - **Four roles hold no Workato write tool in Claude Code:** the two above and the two reviewers.
-  `.agents/agents.json` has two new keys, `tools` and `read_only`, and `scripts/guard_wk.py` has
+  `.agents/roles.json` has two new keys, `tools` and `read_only`, and `scripts/guard_wk.py` has
   `--read-only`, which lets `wk` run only its read commands.
 - **Jobs and logs belong to `log-analyst` alone.** `workato-operator` no longer reads them.
+
+### 2026-12-30: shorter skill and rule texts, and roles in the other harnesses
+
+- **`workato-assets` is shorter.** Rows of a data table from outside a recipe, the description of
+  a project, and blueprints moved to files in its `references/` folder.
+- **Three rules of `AGENTS.md` are shorter:** **Sensitive data stays out of job history**, **Sync
+  the docs around a recipe** and **Keep the Prod copy true**. They ask for the same as before; the
+  detail is in `docs/conventions/data-masking.md`, `recipe-docs` and `workato-prod-deploy`.
+- **`.agents/agents.json` is now `.agents/roles.json`,** because Antigravity CLI reads the old name
+  as its own list of agents.
+- **Subagent roles outside Claude Code.** `docs/setup/harnesses.md` says what each harness does with
+  them, `docs/setup/skills.md` has an example of smaller models in Codex, and the efforts `max` and
+  `ultra` are accepted for Codex.
 
 ## 0.1.0
 
