@@ -5,11 +5,11 @@
       "effort": "high"
     },
     "log-analyst": {
-      "model": null,
+      "model": "sonnet",
       "effort": "high"
     },
     "recipe-reviewer": {
-      "model": null,
+      "model": "opus",
       "effort": "high"
     },
     "task-worker": {
@@ -17,11 +17,11 @@
       "effort": "medium"
     },
     "workato-operator": {
-      "model": "sonnet",
+      "model": "haiku",
       "effort": "medium"
     },
     "leak-reviewer": {
-      "model": null,
+      "model": "opus",
       "effort": "high"
     }
   },
