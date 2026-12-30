@@ -3,6 +3,9 @@
 What changed in the kit, newest first. A workspace repository reads this file after it merges a
 kit update ([docs/setup/updating.md](docs/setup/updating.md)).
 
+A release has a version number and a git tag, `v` and the number. A change that no release holds
+yet stands above the newest release, under "Unreleased".
+
 Each entry lists what changed. When a merge needs a manual step in a workspace repository (a new
 registry key, a renamed file, a changed command), the entry has a section "What a workspace
 repository must do" with the exact steps. An entry without that section needs only the usual
@@ -16,7 +19,12 @@ scripts/sync_harness.py
 make check
 ```
 
-## Unreleased: the code of a JavaScript step, and more platform notes
+## 0.1.0
+
+The first tagged release. It holds everything on `main` up to this point. Each entry below has the
+date it reached `main`, because a workspace repository could merge it from that day on.
+
+### 2026-12-29: the code of a JavaScript step, and more platform notes
 
 - **A style for JavaScript steps.** The new page `docs/conventions/javascript.md` says when a step
   needs code at all, how the code is laid out so that `exports.main` reads like a summary, how
@@ -47,7 +55,7 @@ make check
 An older recipe needs no change. If your developers already have a JavaScript standard, keep it
 and record that in `docs/conventions/decisions.md`.
 
-## Unreleased: a leak check before every commit and every push
+### 2026-12-17: a leak check before every commit and every push
 
 - **Git hooks read what leaves.** `make check` and CI read the files as they are, and CI reads a
   commit after it was pushed. The new `scripts/check_leaks.py` reads what is about to leave and
@@ -68,7 +76,7 @@ and record that in `docs/conventions/decisions.md`.
   `--no-verify`, and check the text of a pull request before it is posted. Its reason is in
   `docs/conventions/rationale.md`.
 
-### What a workspace repository must do
+#### What a workspace repository must do
 
 After the usual steps, switch the hooks on once per clone, and tell everyone who has a clone:
 
@@ -86,7 +94,7 @@ in the lines a change adds to a kit-owned file; your messages, branch names and 
 may name your workspace as before. The notes file `notes/leak-review.md` is new and optional.
 If you override models in `harness.json`, the new role `leak-reviewer` can be named there too.
 
-## Unreleased: the main checkout, and a project the registry does not list
+### 2026-12-16: the main checkout, and a project the registry does not list
 
 - **The main checkout is checked.** A session that the Claude desktop app runs in a worktree
   loads the settings with the guard hook, the skills, the subagents and the MCP servers from
@@ -105,7 +113,7 @@ If you override models in `harness.json`, the new role `leak-reviewer` can be na
 - **A failed fetch.** `repo-git-flow` says what a failed fetch means: `origin/main` is as old as
   the last fetch that worked, and the person is told at once.
 
-### What a workspace repository must do
+#### What a workspace repository must do
 
 After the usual steps, run the new check once, from any checkout:
 
@@ -119,7 +127,7 @@ If it says that the main checkout is behind, update it with the command it print
 deployed and `scripts/init_workspace.py` was not run again. Run it again
 (`docs/setup/maintaining.md`, "The first deployment of a project").
 
-## Unreleased: recipe review, replacing a recipe, git, and how to report
+### 2026-12-14: recipe review, replacing a recipe, git, and how to report
 
 - **A review before a deployment.** The new skill `recipe-review` is a read-only checklist
   against the raw JSON of a recipe: does it do what was asked, does it act on the right records,
@@ -151,14 +159,14 @@ deployed and `scripts/init_workspace.py` was not run again. Run it again
   a connection uses, a second HTTP connection is another connector, and what a repeated job
   does.
 
-### What a workspace repository must do
+#### What a workspace repository must do
 
 Nothing beyond the usual steps after a merge. Three notes files are new and optional:
 `notes/recipe-review.md`, `notes/recipe-replacement.md` and `notes/repo-git-flow.md`. The last
 one is the place for your branch names, who reviews, and whether `main` takes a direct push. If
 you override models in `harness.json`, the new role `recipe-reviewer` can be named there too.
 
-## Unreleased: a skill of the workspace's own
+### 2026-11-22: a skill of the workspace's own
 
 - **A skill of the workspace's own passes `make check`.** Such a skill failed two tests of
   `tests/test_repository.py`, even when it was added as `docs/setup/skills.md` says. One test
@@ -172,13 +180,13 @@ you override models in `harness.json`, the new role `recipe-reviewer` can be nam
   `SKILL.md`, or one that is not UTF-8 text, `scripts/sync_harness.py` now stops with one line
   that names the folder, instead of a traceback.
 
-### What a workspace repository must do
+#### What a workspace repository must do
 
 Only if you listed a skill of your own in the table "Which skill to load" to get past the old
 check: name it in the last section of `AGENTS.md`, "Rules of this workspace", in backticks, and
 take your line out of the table. `make check` fails until both are done.
 
-## Unreleased: after the first version
+### 2026-11-22: after the first version
 
 What a workspace learned in its first weeks on these rules, brought back to the kit.
 
@@ -227,7 +235,7 @@ What a workspace learned in its first weeks on these rules, brought back to the 
   (`recipe-builder-traps.md`); switching from a webhook recipe to its replacement by recipe state
   (`platform-notes-queueing.md`).
 
-### What a workspace repository must do
+#### What a workspace repository must do
 
 After the merge, besides the usual two steps:
 
@@ -266,7 +274,7 @@ After the merge, besides the usual two steps:
    job reports, and list under `lint_prose_patterns` the words you do not want in descriptions
    and comments (`docs/conventions/registry.md`).
 
-## Unreleased: first version
+### 2026-11-19: first version
 
 The first version of the kit. It holds:
 
